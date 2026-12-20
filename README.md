@@ -8,6 +8,10 @@ A privacy-first, power-efficient, open-source desktop browser prototype built in
 - Wry with Edge WebView2 on Windows or WKWebView on macOS behind a rendering abstraction.
 - Local-first storage with no account requirement and no product telemetry by default.
 
+## Install a packaged release
+
+Download the Windows installer or macOS disk image from [GitHub Releases](https://github.com/RISERNOTFOUND/AETHER/releases). You do not need Rust, Cargo, or development tools. See [docs/INSTALLING.md](docs/INSTALLING.md) for beginner instructions.
+
 ## Build and run on Windows
 
 The easiest setup is:

@@ -1,0 +1,52 @@
+name: Release desktop builds
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked
+      - shell: pwsh
+        run: choco install innosetup --no-progress --yes
+      - shell: pwsh
+        env: { AETHER_VERSION: '${{ github.ref_name }}' }
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows\AETHER.iss
+      - uses: actions/upload-artifact@v4
+        with: { name: AETHER-Windows-x64, path: dist/AETHER-Windows-x64.exe }
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked
+      - shell: bash
+        env: { AETHER_VERSION: '${{ github.ref_name }}' }
+        run: |
+          set -euo pipefail
+          version="${AETHER_VERSION#v}"; app="dist/AETHER.app"
+          mkdir -p "$app/Contents/MacOS"
+          cp target/release/aether-browser "$app/Contents/MacOS/aether-browser"
+          cp packaging/macos/Info.plist "$app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $version" "$app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$app/Contents/Info.plist"
+          chmod +x "$app/Contents/MacOS/aether-browser"
+          hdiutil create -volname AETHER -srcfolder "$app" -ov -format UDZO dist/AETHER-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: AETHER-macOS, path: dist/AETHER-macOS.dmg }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with: { files: dist/*, generate_release_notes: true }

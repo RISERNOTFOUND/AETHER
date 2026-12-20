@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>AETHER</string><key>CFBundleName</key><string>AETHER</string>
+<key>CFBundleIdentifier</key><string>com.risernotfound.aether</string><key>CFBundleExecutable</key><string>aether-browser</string>
+<key>CFBundlePackageType</key><string>APPL</string><key>CFBundleSignature</key><string>AETH</string>
+<key>CFBundleVersion</key><string>0.1.0</string><key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>
