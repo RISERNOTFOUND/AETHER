@@ -19,8 +19,7 @@
 - `Cargo.lock` is dependency-resolution data, not a credential-bearing file.
 - `crates/privacy-engine/lists/` contains public EasyList/EasyPrivacy/uBlock-compatible filter data. Domain matches there are not personal information and were not modified.
 - Git history was not assessed because this checkout does not provide usable history.
-- The private-network scan found only a test fixture (`192.168.1.1`) in a network-manager unit test; it is not a machine configuration or credential.
-- Numeric dependency versions in `tests/ui/package-lock.json` are non-sensitive package metadata.
+- `tests/ui/package-lock.json` is retained because it locks the UI test dependencies for reproducible setup; it contains no personal or credential data.
 
 ## Final verification
 

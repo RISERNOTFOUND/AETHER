@@ -9,6 +9,16 @@
 
 ## Build
 
+### Easiest setup
+
+From the repository root, run PowerShell as a normal user:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup-aether.ps1
+```
+
+The script installs Rust through `winget` when Rust is missing, downloads Cargo dependencies during the build, creates the release executable, and optionally launches AETHER. If Rust was just installed, reopen PowerShell and run the script again.
+
 From the repository root:
 
 ```powershell

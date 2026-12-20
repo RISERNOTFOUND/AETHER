@@ -8,6 +8,17 @@ A privacy-first, power-efficient, open-source desktop browser prototype built in
 - **Zero Telemetry**: No accounts, no background phone-home, local-only SQLite storage (`aether_data.db`).
 
 ## Build & Run (Windows, `<repo-root>`)
+
+For a guided setup that installs Rust when needed and builds the release executable:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup-aether.ps1
+```
+
+The script does not publish, modify Git settings, or require administrator rights. It uses the normal Rust/Cargo toolchain and may ask Windows `winget` to install Rust.
+
+Manual build:
+
 ```powershell
 $env:CARGO_HOME = "<cargo-home>"
 $env:RUSTUP_HOME = "<rustup-home>"

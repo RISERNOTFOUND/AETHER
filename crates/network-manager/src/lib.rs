@@ -174,7 +174,7 @@ mod tests {
         assert!(upgrade_navigation("https://example.com/", &cfg).is_none());
         assert!(upgrade_navigation("http://localhost/", &cfg).is_none());
         assert!(upgrade_navigation("http://router/", &cfg).is_none());
-        assert!(upgrade_navigation("http://192.168.1.1/", &cfg).is_none());
+        assert!(upgrade_navigation("http://192.0.2.1/", &cfg).is_none());
         assert!(upgrade_navigation("http://example.com:8080/", &cfg).is_none());
         assert!(upgrade_navigation("http://printer.local/", &cfg).is_none());
         let off = NetworkConfig { https_first: false, ..NetworkConfig::default() };
