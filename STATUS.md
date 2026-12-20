@@ -1,38 +1,38 @@
-# AETHER Status
+# AETHER Product Status
 
-This document describes the current public product state. It intentionally omits private development notes, internal phase history, and machine-specific information.
+This page summarizes the current state of the AETHER browser project for users, contributors, and reviewers.
 
-## Working
+## Available functionality
 
 - Rust/Tao/Wry desktop browser shell.
 - Multi-tab browsing with independent WebViews.
 - Back, forward, reload, stop, home, URL validation, and HTTPS-first navigation.
-- Local bookmarks, browsing history, downloads metadata, notes, and saved pages.
-- Search providers and bang shortcuts.
+- Local bookmarks, browsing history, download metadata, notes, and saved pages.
+- Configurable search providers and bang shortcuts.
 - Themes, density controls, wallpapers, sidebar controls, and reduced-motion support.
 - AETHER Shields navigation filtering with bundled public filter data, custom rules, and per-site exceptions.
 - Bounded host-level Network Observatory logging.
 - Password generation, local password analysis, and encrypted Vault primitives.
 - Typed IPC command validation and page-message allowlisting.
 
-## Partially complete
+## In active development
 
-- Browser tabs: tab groups, multi-window support, and full session restoration remain.
-- Search Hub: custom search-engine management and provider-specific suggestions remain.
-- Downloads: progress, pause/resume, custom locations, hashing, and Windows Defender integration remain.
-- Profiles: profile model and separated storage paths exist; profile switching and WebView2 environment isolation remain.
-- Vault: encrypted primitives and lock/unlock boundaries exist; persistent blob storage, management UI, and autofill remain.
-- Privacy controls: broader cookie, storage, DoH, and WebRTC controls remain.
-- Security Center: core counters and hardening data exist; certificate, DNS, threat-intelligence, and download-security labs remain.
-- Shields: network filtering works through the available hooks; cosmetic filtering and subscription updates remain.
-- Performance: core resource bounds exist; Windows runtime profiling remains.
+- Tab groups, multiple browser windows, and complete session restoration.
+- Custom search-engine management and provider-specific suggestions.
+- Download progress, pause/resume, custom locations, hashing, and Windows Defender integration.
+- Profile switching and isolated WebView2 environments.
+- Vault persistence, credential management UI, and consent-based autofill.
+- Broader cookie, storage, DoH, and WebRTC privacy controls.
+- Certificate, DNS, threat-intelligence, and download-security modules.
+- Cosmetic filtering, subscription updates, and deeper resource interception.
+- Windows runtime profiling and performance tuning.
 
-## Platform blocked or configuration-dependent
+## Platform-dependent functionality
 
 - AETHER MAX requires separate temporary WebView2 environments and cleanup verification.
-- Virtual Camera requires Windows virtual-camera media-device registration and WebView2 plumbing.
-- Deep resource interception, certificate details, download scanning, and some permission controls depend on Windows/WebView2 APIs exposed by the integration.
+- Virtual Camera requires Windows virtual-camera media-device registration and WebView2 integration.
+- Certificate details, deep resource interception, download scanning, and some permission controls depend on APIs exposed by the Windows/WebView2 integration.
 
 ## Verification
 
-The release owner should run the Windows build and hands-on browser checks described in [BUILDING.md](BUILDING.md). No feature is described here as complete solely because a visual control exists.
+Windows build and runtime verification should follow the instructions in [BUILDING.md](BUILDING.md). Feature descriptions on this page reflect implemented source behavior and documented platform limitations; they do not represent unsupported browser parity or anonymity guarantees.
