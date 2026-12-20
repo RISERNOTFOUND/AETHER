@@ -1,5 +1,7 @@
 // ---- shared by chrome.html and sidebar.html -------------------------------------------------
 const send = (m) => { try { window.ipc.postMessage(JSON.stringify(m)); } catch (_) {} };
+const IS_MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl';
 
 // Page-controlled strings (titles, URLs) must never reach innerHTML unescaped.
 function esc(v) {

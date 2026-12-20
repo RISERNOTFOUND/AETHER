@@ -45,8 +45,8 @@ const PAGE_SCRIPT: &str = r#"
   };
   const KEYS = %KEYS%;
   window.addEventListener('keydown', (e) => {
-    if (e.repeat || e.altKey || e.metaKey) return;
-    const k = (e.ctrlKey ? 'ctrl+' : '') + (e.shiftKey ? 'shift+' : '') + e.key.toLowerCase();
+    if (e.repeat || e.altKey) return;
+    const k = (e.metaKey ? 'meta+' : e.ctrlKey ? 'ctrl+' : '') + (e.shiftKey ? 'shift+' : '') + e.key.toLowerCase();
     if (!KEYS.includes(k)) return;
     e.preventDefault();
     e.stopPropagation();
@@ -111,7 +111,12 @@ pub struct ViewDeps<'a> {
 }
 
 pub fn build_content_view(deps: ViewDeps<'_>, spec: ViewSpec<'_>) -> wry::Result<WebView> {
-    let ViewDeps { window, context, proxy, core } = deps;
+    let ViewDeps {
+        window,
+        context,
+        proxy,
+        core,
+    } = deps;
     let tab_id = spec.tab_id.to_string();
     let private = spec.private;
 
@@ -119,7 +124,10 @@ pub fn build_content_view(deps: ViewDeps<'_>, spec: ViewSpec<'_>) -> wry::Result
         let proxy = proxy.clone();
         let tab_id = tab_id.clone();
         move |event: PageEvent| {
-            let _ = proxy.send_event(UserEvent::Page { tab_id: tab_id.clone(), event });
+            let _ = proxy.send_event(UserEvent::Page {
+                tab_id: tab_id.clone(),
+                event,
+            });
         }
     };
 
@@ -215,10 +223,10 @@ pub fn build_content_view(deps: ViewDeps<'_>, spec: ViewSpec<'_>) -> wry::Result
 #[cfg(target_os = "windows")]
 fn attach_adblock_filter(webview: &WebView, core: Rc<RefCell<BrowserCore>>) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2_2, COREWEBVIEW2_WEB_RESOURCE_CONTEXT,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET,
+        ICoreWebView2_2, COREWEBVIEW2_WEB_RESOURCE_CONTEXT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET,
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST,
     };
     use webview2_com::{take_pwstr, WebResourceRequestedEventHandler};
@@ -229,8 +237,8 @@ fn attach_adblock_filter(webview: &WebView, core: Rc<RefCell<BrowserCore>>) {
         return;
     };
     unsafe {
-        let _ = core_wv
-            .AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+        let _ =
+            core_wv.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
 
         let wv_for_env = core_wv.clone();
         let handler = WebResourceRequestedEventHandler::create(Box::new(move |_, args| {

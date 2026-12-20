@@ -5,7 +5,7 @@ A privacy-first, power-efficient, open-source desktop browser prototype built in
 ## Architecture
 
 - Rust browser core, tab manager, privacy engine, power manager, SQLite storage, permissions, and UI orchestration.
-- Wry with Edge WebView2 on Windows behind a rendering abstraction.
+- Wry with Edge WebView2 on Windows or WKWebView on macOS behind a rendering abstraction.
 - Local-first storage with no account requirement and no product telemetry by default.
 
 ## Build and run on Windows
@@ -27,6 +27,23 @@ cargo run --release
 ```
 
 Browser data lives in `%LOCALAPPDATA%\Aether`. Set `AETHER_DATA_DIR` to use a separate development directory.
+
+## Build and run on macOS
+
+From the repository root:
+
+```sh
+./setup-aether.sh
+```
+
+Or build manually:
+
+```sh
+cargo build --release
+cargo run --release
+```
+
+Browser data lives in `~/Library/Application Support/Aether`. Set `AETHER_DATA_DIR` to use a separate development directory.
 
 ## Documentation
 

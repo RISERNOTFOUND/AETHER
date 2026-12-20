@@ -70,7 +70,8 @@ const sRow = (label, desc, ctl) => `<div class="srow"><div class="grow"><div cla
 const sSwitch = (attrs, on, dis) => `<label class="switch"><input type="checkbox" ${attrs} ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}><i></i></label>`;
 const sSelect = (attrs, opts, cur, dis) => `<select class="input" ${attrs} ${dis ? 'disabled' : ''}>${opts.map(o => `<option value="${esc(o[0])}" ${o[0] === cur ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
 const ACCENTS = ['#3b82f6', '#22d3ee', '#6366f1', '#a855f7', '#ec4899', '#f97316', '#10b981', '#eab308'];
-const SHORTCUTS = [['New tab', 'Ctrl+T'], ['Close tab', 'Ctrl+W'], ['Reopen closed tab', 'Ctrl+Shift+T'], ['Focus address bar', 'Ctrl+L'], ['Bookmark page', 'Ctrl+D'], ['Command centre', 'Ctrl+Shift+P'], ['Toggle sidebar', 'Ctrl+B'], ['Settings', 'Ctrl+,'], ['Full screen', 'F11'], ['Back / Forward', 'Alt+← / Alt+→'], ['Reload', 'F5 / Ctrl+R'], ['Stop loading', 'Esc'], ['Zoom in / out / reset', 'Ctrl + / Ctrl - / Ctrl+0'], ['Print', 'Ctrl+P']];
+const MOD = typeof MOD_KEY === 'string' ? MOD_KEY : 'Ctrl';
+const SHORTCUTS = [['New tab', MOD+'+T'], ['Close tab', MOD+'+W'], ['Reopen closed tab', MOD+'+Shift+T'], ['Focus address bar', MOD+'+L'], ['Bookmark page', MOD+'+D'], ['Command centre', MOD+'+Shift+P'], ['Toggle sidebar', MOD+'+B'], ['Settings', MOD+','], ['Full screen', 'F11'], ['Back / Forward', IS_MAC ? '⌘+[ / ⌘+]' : 'Alt+← / Alt+→'], ['Reload', IS_MAC ? '⌘+R / F5' : 'F5 / Ctrl+R'], ['Stop loading', 'Esc'], ['Zoom in / out / reset', MOD+'+ / '+MOD+'- / '+MOD+'+0'], ['Print', MOD+'+P']];
 
 function pgSettings(page, name, sec) {
   const s = S(), p = s.prefs; sec = SECTIONS.some(x => x[0] === sec) ? sec : 'appearance';
@@ -82,9 +83,9 @@ function pgSettings(page, name, sec) {
       ${sRow('Corner radius', 'Adjust rounded corners across controls and panels.', sSelect('data-pref="ui.radius"', [['sharp', 'Sharp'], ['standard', 'Standard'], ['pill', 'Soft / Pill']], p['ui.radius'] || 'standard'))}
       ${sRow('Interface density', 'Compact reduces control and tab heights.', sSelect('data-pref="ui.density"', [['comfortable', 'Comfortable'], ['compact', 'Compact']], p['ui.density']))}
       ${sRow('Tab shape', 'Rounded or flat tab corners.', sSelect('data-pref="ui.tab_style"', [['rounded', 'Rounded'], ['flat', 'Flat']], p['ui.tab_style']))}
-      ${sRow('Animation intensity', 'Full, reduced (short fades only) or off. Your Windows “reduce motion” setting is respected too.', sSelect('data-pref="ui.motion"', [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']], p['ui.motion']))}
+      ${sRow('Animation intensity', 'Full, reduced (short fades only) or off. Your system reduced-motion preference is respected too.', sSelect('data-pref="ui.motion"', [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']], p['ui.motion']))}
       ${sRow('Animation speed', 'Scales centralized motion durations.', sSelect('data-pref="ui.motion_speed"', [['0.5', 'Fast (0.5x)'], ['0.75', 'Snappy (0.75x)'], ['1', 'Normal (1x)'], ['1.25', 'Relaxed (1.25x)'], ['1.5', 'Slow (1.5x)']], p['ui.motion_speed'] || '1'))}
-      ${sRow('Sidebar', 'Show the sidebar (Ctrl+B). Drag its right edge to resize.', sSwitch('data-core="sidebar"', pr('ui.sidebar_open')))}
+      ${sRow('Sidebar', `Show the sidebar (${MOD_KEY}+B). Drag its right edge to resize.`, sSwitch('data-core="sidebar"', pr('ui.sidebar_open')))}
       ${sRow('Sidebar position', 'Choose which side hosts the sidebar.', sSelect('data-pref="ui.sidebar_side"', [['left', 'Left'], ['right', 'Right']], p['ui.sidebar_side'] || 'left'))}
       ${sRow('Sidebar width', `${p['ui.sidebar_width']} px`, `<input type="range" min="220" max="520" step="10" value="${esc(p['ui.sidebar_width'])}" data-range="ui.sidebar_width" aria-label="Sidebar width">`)}
       ${sRow('Theme profile', 'Export or import your appearance settings as a local JSON file.', `<div style="display:flex;gap:8px"><button class="btn small" data-do="export-theme">Export JSON</button><button class="btn small" data-do="import-theme">Import JSON</button><input type="file" id="themefile" accept="application/json,.json" hidden></div>`)}</div>`,
@@ -115,7 +116,7 @@ function pgSettings(page, name, sec) {
       ${sRow('Power profile', 'Eco, Balanced or Performance. The choice is saved and shared with the power manager; tab hibernation will use it in Phase 4.', sSelect('data-core="power"', [['Eco', 'Eco'], ['Balanced', 'Balanced'], ['Performance', 'Performance']], s.power_profile))}
       ${sRow('Hibernate inactive tabs <span class="badge soon">Planned · Phase 4</span>', 'Automatically suspend tabs you are not using. Not implemented yet, so there is no control here.', '')}</div>`,
     downloads: () => `<div class="sgroup halo">
-      ${sRow('Download location', 'Files are saved to your Windows Downloads folder (the WebView2 default). A custom location is not supported yet.', '')}
+      ${sRow('Download location', 'Files are saved to your platform Downloads folder. A custom location is not supported yet.', '')}
       ${sRow('Naming', 'Downloads start immediately without a prompt. If a file already exists it is saved as “name (1)”.', '')}
       ${sRow('Download list', `${s.downloads.length} entr${s.downloads.length === 1 ? 'y' : 'ies'} saved. Clearing removes the list only, not the files.`, `<button class="btn" data-do="cleardl">Clear list</button>`)}</div>`,
     startup: () => `<div class="sgroup halo">
@@ -123,7 +124,7 @@ function pgSettings(page, name, sec) {
       ${sRow('On launch', 'AETHER opens the New Tab page.', '')}
       ${sRow('Restore previous session <span class="badge soon">Planned · Phase 3</span>', 'Reopen the tabs from last time. Not implemented yet.', '')}</div>`,
     advanced: () => `<div class="sgroup halo">
-      ${sRow('Data location', 'Bookmarks, history, settings and WebView2 data are stored here.', `<code class="mono" style="font-size:12px;word-break:break-all;max-width:340px">${esc(s.data_dir)}</code>`)}
+      ${sRow('Data location', 'Bookmarks, history, settings and browser web data are stored here.', `<code class="mono" style="font-size:12px;word-break:break-all;max-width:340px">${esc(s.data_dir)}</code>`)}
       ${sRow('Diagnostics', 'Live numbers from the running browser.', `<div style="text-align:right;font-size:12px">${esc((s.diagnostics.app_version || ''))}<br>${s.tabs.length} tabs · ${s.live_views} live web views</div>`)}
       ${sRow('Reset settings', 'Restore every setting to its default. Bookmarks, history and downloads are kept.', `<button class="btn danger" data-do="reset">Reset…</button>`)}</div>
       <div class="sgroup halo"><table class="keytab">${SHORTCUTS.map(k => `<tr><td>${esc(k[0])}</td><td><span class="kbd">${esc(k[1])}</span></td></tr>`).join('')}</table></div>
@@ -345,7 +346,7 @@ function pgCyber(page, _name, sec) {
 function pgAbout(page) {
   const d = S().diagnostics || {};
   page.innerHTML = `<div class="about">${logo(96, 'abl')}<h1 style="font:600 28px var(--font-display);letter-spacing:.4em;margin:10px 0 4px;padding-left:.4em">AETHER</h1><p class="muted">Privacy-first desktop browser</p>
-    <p class="muted" style="font-size:12px">${esc(d.app_version || '')} · Rust · Tao + Wry · Microsoft Edge WebView2</p><p class="faint" style="max-width:520px;margin:18px auto;font-size:12px">Free and open source. No account, no telemetry, no injected ads. Everything you save stays on this device.</p>
+    <p class="muted" style="font-size:12px">${esc(d.app_version || '')} · Rust · Tao + Wry · ${IS_MAC ? 'WKWebView' : 'Microsoft Edge WebView2'}</p><p class="faint" style="max-width:520px;margin:18px auto;font-size:12px">Free and open source. No account, no telemetry, no injected ads. Everything you save stays on this device.</p>
     <button class="btn" data-url="aether://newtab">Back to New Tab</button></div>`;
   page.onclick = (e) => { const t = e.target.closest('[data-url]'); if (t) openUrl(t.dataset.url); };
 }
