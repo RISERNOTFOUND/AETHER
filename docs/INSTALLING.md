@@ -10,4 +10,4 @@ Download `AETHER-macOS.dmg`, open it, and launch AETHER from the disk image or c
 
 Release packages contain the compiled application and embedded interface resources. Rust, Cargo, and development tools are not required.
 
-Official releases are published from version tags such as `v0.1.0` after the Windows and macOS jobs succeed. Each release contains both installers.
+The current project is a pre-alpha prototype. Pre-alpha releases use tags such as `v0.1.0-pre-alpha` and are marked as pre-releases on GitHub. Each release contains both installers.
