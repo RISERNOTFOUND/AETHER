@@ -19,11 +19,35 @@ pub fn resolve_data_dir(
     cwd.join("aether-data")
 }
 
+/// Resolve a platform data directory without reading the process environment.
+/// Kept separate so macOS behavior can be unit-tested on other hosts.
+pub fn resolve_platform_data_dir(
+    override_dir: Option<OsString>,
+    local_app_data: Option<OsString>,
+    home_dir: Option<OsString>,
+    target_os: &str,
+    cwd: &Path,
+) -> PathBuf {
+    if let Some(d) = override_dir.filter(|d| !d.is_empty()) {
+        return PathBuf::from(d);
+    }
+    if target_os == "macos" {
+        if let Some(d) = home_dir.filter(|d| !d.is_empty()) {
+            return PathBuf::from(d).join("Library/Application Support/Aether");
+        }
+    } else if let Some(d) = local_app_data.filter(|d| !d.is_empty()) {
+        return PathBuf::from(d).join("Aether");
+    }
+    cwd.join("aether-data")
+}
+
 pub fn data_dir() -> PathBuf {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    resolve_data_dir(
+    resolve_platform_data_dir(
         std::env::var_os("AETHER_DATA_DIR"),
         std::env::var_os("LOCALAPPDATA"),
+        std::env::var_os("HOME"),
+        std::env::consts::OS,
         &cwd,
     )
 }
@@ -55,7 +79,29 @@ mod tests {
             PathBuf::from("C:/L").join("Aether")
         );
         assert_eq!(resolve_data_dir(None, None, cwd), cwd.join("aether-data"));
-        assert_eq!(resolve_data_dir(Some("".into()), None, cwd), cwd.join("aether-data"));
+        assert_eq!(
+            resolve_data_dir(Some("".into()), None, cwd),
+            cwd.join("aether-data")
+        );
+    }
+
+    #[test]
+    fn macos_data_dir_uses_application_support() {
+        let cwd = Path::new("/tmp/work");
+        assert_eq!(
+            resolve_platform_data_dir(None, None, Some("/Users/alice".into()), "macos", cwd),
+            PathBuf::from("/Users/alice/Library/Application Support/Aether")
+        );
+        assert_eq!(
+            resolve_platform_data_dir(
+                Some("/tmp/profile".into()),
+                None,
+                Some("/Users/alice".into()),
+                "macos",
+                cwd,
+            ),
+            PathBuf::from("/tmp/profile")
+        );
     }
 
     #[test]

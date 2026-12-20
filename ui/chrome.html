@@ -164,7 +164,7 @@ body { display:block; }
   <div id="titlebar">
     <div class="brand" id="brand">__LOGO__<b>AETHER</b></div>
     <div id="tabs" role="tablist" aria-label="Tabs"><div id="dropbar"></div></div>
-    <button class="icon-btn" id="newtab-btn" title="New tab (Ctrl+T)" aria-label="New tab">__PLUS__</button>
+    <button class="icon-btn" id="newtab-btn" title="New tab" aria-label="New tab">__PLUS__</button>
     <div id="dragfill"></div>
     <div class="wc">
       <button id="wc-min" title="Minimise" aria-label="Minimise">__MIN__</button>
@@ -184,12 +184,12 @@ body { display:block; }
       <button class="clr" id="clr" title="Clear" aria-label="Clear address bar" hidden>__CLOSE__</button>
       <span class="bar"></span>
     </div></div>
-    <button class="icon-btn bm" id="bm-btn" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark this page">__BOOKMARK__</button>
+    <button class="icon-btn bm" id="bm-btn" title="Bookmark this page" aria-label="Bookmark this page">__BOOKMARK__</button>
     <button class="icon-btn" id="dl-btn" title="Downloads" aria-label="Downloads">__DOWNLOAD__</button>
     <button class="icon-btn" id="shield-btn" title="AETHER Shield" aria-label="AETHER Shield">__SHIELD__</button>
     <button class="icon-btn" id="ws-btn" title="Workspaces are not available yet" aria-label="Workspaces (not available yet)" disabled>__LAYERS__</button>
     <span class="tb-sep"></span>
-    <button class="icon-btn" id="sb-btn" title="Sidebar (Ctrl+B)" aria-label="Toggle sidebar" aria-pressed="false">__SIDEBAR__</button>
+    <button class="icon-btn" id="sb-btn" title="Sidebar" aria-label="Toggle sidebar" aria-pressed="false">__SIDEBAR__</button>
     <button class="icon-btn" id="menu-btn" title="Menu" aria-label="Main menu" aria-haspopup="true">__MENU__</button>
   </div>
 </header>
@@ -326,9 +326,9 @@ function tabMenu(e, id) {
     ...(t.is_suspended || t.is_private || t.pinned || id === S().active_tab_id ? [] : [mi('clock', 'Hibernate tab', '', act('hibernate_tabs', { ids: [id] }))]),
     mi('pin', t.pinned ? 'Unpin tab' : 'Pin tab', '', act('pin_tab', { id, pinned: !t.pinned })),
     mi('copy', 'Copy address', '', () => { copyText(t.url).then(() => toast('ok', 'Address copied'), () => toast('error', 'Could not copy')); }, isInternal(t.url)),
-    sep(), mi('close', 'Close tab', 'Ctrl+W', act('close_tab', { id })),
+    sep(), mi('close', 'Close tab', `${MOD_KEY}+W`, act('close_tab', { id })),
     mi('close', 'Close other tabs', '', act('close_others', { id }), S().tabs.filter(x => x.id !== id && !x.pinned).length === 0),
-    mi('refresh', 'Reopen closed tab', 'Ctrl+Shift+T', act('restore_tab'), !S().can_reopen));
+    mi('refresh', 'Reopen closed tab', `${MOD_KEY}+Shift+T`, act('restore_tab'), !S().can_reopen));
   pop(m, m, 230); m.style.left = Math.min(innerWidth - 238, Math.max(8, e.clientX)) + 'px'; m.style.top = '0px'; m.style.transformOrigin = 'top left';
   openOv('ctx', m);
 }
@@ -392,7 +392,7 @@ function renderToolbar() {
   rb.title = at.is_loading ? 'Stop loading (Esc)' : 'Reload (F5)'; rb.setAttribute('aria-label', at.is_loading ? 'Stop loading' : 'Reload');
   wrap.classList.toggle('loading', !!at.is_loading);
   const bm = $('#bm-btn'); bm.classList.toggle('on', !!s.is_bookmarked); bm.disabled = !web;
-  bm.title = s.is_bookmarked ? 'Remove bookmark (Ctrl+D)' : 'Bookmark this page (Ctrl+D)';
+  bm.title = s.is_bookmarked ? `Remove bookmark (${MOD_KEY}+D)` : `Bookmark this page (${MOD_KEY}+D)`;
   const dlBusy = s.downloads && s.downloads.some(d => d.status === 'in_progress');
   $('#dl-btn').innerHTML = ic('download') + (dlBusy ? '<span class="dot"></span>' : '');
   const open = s.prefs['ui.sidebar_open'] === 'true'; $('#sb-btn').setAttribute('aria-pressed', open); $('#sb-btn').classList.toggle('on', open);
@@ -451,13 +451,13 @@ $('#menu-btn').onclick = (e) => {
   const zb = (n, lab, mode) => { const b = document.createElement('button'); b.className = 'icon-btn'; b.title = lab; b.setAttribute('aria-label', lab); b.innerHTML = ic(n); b.disabled = !s.zoom_supported; b.onclick = () => send({ action: 'zoom', mode }); return b; };
   const pct = document.createElement('button'); pct.className = 'btn small'; pct.textContent = Math.round(s.zoom * 100) + '%'; pct.disabled = !s.zoom_supported; pct.title = 'Reset zoom'; pct.onclick = () => send({ action: 'zoom', mode: 'reset' });
   z.append(zb('zoomout', 'Zoom out', 'out'), pct, zb('zoomin', 'Zoom in', 'in'));
-  el.append(mi('plus', 'New tab', 'Ctrl+T', act('new_tab')), mi('mask', 'New private tab', '', act('new_tab', { private: true })),
-    mi('refresh', 'Reopen closed tab', 'Ctrl+Shift+T', act('restore_tab'), !s.can_reopen), sep(),
+  el.append(mi('plus', 'New tab', `${MOD_KEY}+T`, act('new_tab')), mi('mask', 'New private tab', '', act('new_tab', { private: true })),
+    mi('refresh', 'Reopen closed tab', `${MOD_KEY}+Shift+T`, act('restore_tab'), !s.can_reopen), sep(),
     mi('bookmark', 'Bookmarks', '', act('open_sidebar', { section: 'bookmarks' })), mi('clock', 'History', '', act('open_sidebar', { section: 'history' })),
     mi('download', 'Downloads', '', act('open_sidebar', { section: 'downloads' })), sep(), z,
     mi('full', 'Full screen', 'F11', act('toggle_fullscreen')), mi('print', 'Print…', '', act('print'), !web), sep(),
-    mi('key', 'AETHER Generate', '', act('navigate', { url: 'aether://security' })), mi('search', 'Command centre', 'Ctrl+Shift+P', () => openCommand()),
-    mi('settings', 'Settings', 'Ctrl+,', act('navigate', { url: 'aether://settings' })), mi('info', 'About AETHER', '', act('navigate', { url: 'aether://about' })), sep(),
+    mi('key', 'AETHER Generate', '', act('navigate', { url: 'aether://security' })), mi('search', 'Command centre', `${MOD_KEY}+Shift+P`, () => openCommand()),
+    mi('settings', 'Settings', `${MOD_KEY}+,`, act('navigate', { url: 'aether://settings' })), mi('info', 'About AETHER', '', act('navigate', { url: 'aether://about' })), sep(),
     mi('power', 'Exit', '', act('exit')));
   openOv('menu', pop(e.currentTarget, el, 280));
 };
@@ -530,11 +530,17 @@ function confirmDlg(title, text, label, fn) {
 
 // ================================================================ keyboard shortcuts (chrome focused)
 document.addEventListener('keydown', (e) => {
-  const k = (e.ctrlKey ? 'ctrl+' : '') + (e.shiftKey ? 'shift+' : '') + (e.altKey ? 'alt+' : '') + e.key.toLowerCase();
-  const map = { 'ctrl+t': () => send({ action: 'new_tab' }), 'ctrl+w': () => send({ action: 'close_tab', id: S().active_tab_id }), 'ctrl+shift+t': () => send({ action: 'restore_tab' }),
+  const primary = IS_MAC ? (e.metaKey ? 'meta+' : '') : (e.ctrlKey ? 'ctrl+' : '');
+  const k = primary + (e.shiftKey ? 'shift+' : '') + (e.altKey ? 'alt+' : '') + e.key.toLowerCase();
+  const map = { 'meta+t': () => send({ action: 'new_tab' }), 'meta+w': () => send({ action: 'close_tab', id: S().active_tab_id }), 'meta+shift+t': () => send({ action: 'restore_tab' }),
+    'meta+l': () => window.__aetherFocusOmni(), 'meta+d': () => send({ action: 'toggle_bookmark' }), 'meta+shift+p': openCommand, 'meta+b': () => send({ action: 'toggle_sidebar' }),
+    'meta+,': () => send({ action: 'navigate', url: 'aether://settings' }), 'meta+r': () => send({ action: 'reload' }),
+    'ctrl+t': () => send({ action: 'new_tab' }), 'ctrl+w': () => send({ action: 'close_tab', id: S().active_tab_id }), 'ctrl+shift+t': () => send({ action: 'restore_tab' }),
     'ctrl+l': () => window.__aetherFocusOmni(), 'ctrl+d': () => send({ action: 'toggle_bookmark' }), 'ctrl+shift+p': openCommand, 'ctrl+b': () => send({ action: 'toggle_sidebar' }),
     'f11': () => send({ action: 'toggle_fullscreen' }), 'ctrl+,': () => send({ action: 'navigate', url: 'aether://settings' }), 'f5': () => send({ action: 'reload' }), 'ctrl+r': () => send({ action: 'reload' }),
-    'alt+arrowleft': () => send({ action: 'back' }), 'alt+arrowright': () => send({ action: 'forward' }), 'ctrl+=': () => send({ action: 'zoom', mode: 'in' }), 'ctrl++': () => send({ action: 'zoom', mode: 'in' }),
+    'alt+arrowleft': () => send({ action: 'back' }), 'alt+arrowright': () => send({ action: 'forward' }), 'meta+=': () => send({ action: 'zoom', mode: 'in' }), 'meta++': () => send({ action: 'zoom', mode: 'in' }),
+    'ctrl+=': () => send({ action: 'zoom', mode: 'in' }), 'ctrl++': () => send({ action: 'zoom', mode: 'in' }),
+    'meta+-': () => send({ action: 'zoom', mode: 'out' }), 'meta+0': () => send({ action: 'zoom', mode: 'reset' }), 'meta+p': () => send({ action: 'print' }),
     'ctrl+-': () => send({ action: 'zoom', mode: 'out' }), 'ctrl+0': () => send({ action: 'zoom', mode: 'reset' }), 'ctrl+p': () => send({ action: 'print' }) };
   if (map[k]) { e.preventDefault(); map[k](); }
   else if (e.key === 'Escape') { if (ovKind) closeOv(); else if (activeTab().is_loading) send({ action: 'stop' }); }

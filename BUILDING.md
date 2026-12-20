@@ -7,6 +7,12 @@
 - Microsoft Edge WebView2 Runtime.
 - Windows SDK tooling supported by the selected Rust target.
 
+### macOS
+
+- macOS 12 or later.
+- A current stable Rust toolchain.
+- Xcode Command Line Tools (`xcode-select --install`).
+
 ## Build
 
 ### Easiest setup
@@ -40,6 +46,20 @@ $env:AETHER_DATA_DIR = "$env:TEMP\aether-development"
 cargo run --release
 ```
 
+### macOS
+
+```sh
+cargo build --release
+cargo run --release
+```
+
+The executable is written to `target/release/aether-browser`.
+Browser data lives in `~/Library/Application Support/Aether`. Set `AETHER_DATA_DIR` for an isolated profile:
+
+```sh
+AETHER_DATA_DIR="$TMPDIR/aether-development" cargo run --release
+```
+
 ## Workspace checks
 
 ```powershell
@@ -53,3 +73,5 @@ The UI checks under `tests/ui` require Node.js and the dependencies declared by 
 ## Runtime notes
 
 Web content is rendered by Edge WebView2 through Wry. Some browser features, including deep resource interception, certificate inspection, virtual-camera registration, and download progress, depend on the WebView2 and Windows APIs exposed by the selected integration.
+
+On macOS, web content is rendered by WKWebView through Wry. Platform-integrated features use the macOS application support and Finder APIs where available.
