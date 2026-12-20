@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+<head><meta charset="utf-8"><title>AETHER sidebar</title>
+<style>/*@CSS*/</style>
+<style>
+body { display:flex; background:var(--bg-1); border-right:1px solid var(--line); }
+#rail { width:44px; flex:none; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0; background:var(--bg-0); border-right:1px solid var(--line); }
+#rail .icon-btn { position:relative; } #rail .icon-btn.cur { color:var(--accent-2); background:var(--accent-soft); }
+#rail .icon-btn.cur::before { content:""; position:absolute; left:-6px; top:8px; bottom:8px; width:3px; border-radius:2px; background:var(--accent-2); }
+#rail .sp { flex:1; }
+html[data-motion="full"] #rail .icon-btn:hover { transform:scale(1.14); transition-timing-function:var(--spring); }
+#panel { flex:1; min-width:0; display:flex; flex-direction:column; animation:fadein var(--dur-2) var(--ease); }
+@keyframes fadein { from { opacity:0; transform:translateX(-6px); } }
+header { display:flex; align-items:center; gap:8px; padding:12px 12px 8px; } header h2 { margin:0; font:600 var(--fs-lg) var(--font-display); flex:1; }
+.filter { margin:0 12px 8px; } .list { flex:1; overflow:auto; padding:0 6px 12px; } .pad { padding:0 12px 12px; overflow:auto; flex:1; }
+#grip { position:fixed; top:0; right:0; bottom:0; width:6px; cursor:ew-resize; z-index:5; } #grip:hover,#grip.drag { background:var(--accent-soft); }
+.stat { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); font-size:var(--fs-sm); } .stat b { font-weight:600; }
+.setrow { display:flex; align-items:center; gap:10px; padding:8px 0; } .note { color:var(--text-3); font-size:var(--fs-xs); margin-top:10px; }
+#notes { width:100%; height:calc(100% - 28px); }
+</style></head>
+<body>
+<nav id="rail" aria-label="Sidebar sections"></nav>
+<section id="panel" aria-live="polite"></section>
+<div id="grip" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0"></div>
+<script>//@COMMON</script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const SECS = [['generate', 'key', 'Generate'], ['bookmarks', 'bookmark', 'Bookmarks'], ['history', 'clock', 'History'], ['downloads', 'download', 'Downloads'], ['notes', 'notes', 'Notes'], ['privacy', 'shield', 'Privacy Centre'], ['resources', 'activity', 'Resource Monitor'], ['workspaces', 'layers', 'Workspaces'], ['reading', 'list', 'Reading List'], ['radar', 'info', 'Radar'], ['veil', 'activity', 'VEIL Network']];
+const PLANNED = { workspaces: ['Workspaces', 'Separate groups of tabs for work, study and personal browsing.', 'Phase 3'] };
+let sec = '', filter = '', noteTimer = null, confirmArm = null;
+const isInternal = (u) => !u || u.startsWith('aether://');
+const open = (url, e) => send({ action: 'open_url', url, new_tab: !!(e && (e.ctrlKey || e.metaKey || e.button === 1)) });
+
+function rail() {
+  $('#rail').innerHTML = SECS.map(x => `<button class="icon-btn ${x[0] === sec ? 'cur' : ''}" data-sec="${x[0]}" title="${x[2]}${PLANNED[x[0]] ? ' (planned)' : ''}" aria-label="${x[2]}" aria-current="${x[0] === sec}" style="${PLANNED[x[0]] ? 'opacity:.6' : ''}">${ic(x[1])}</button>`).join('') +
+    `<span class="sp"></span><button class="icon-btn" data-close title="Close sidebar" aria-label="Close sidebar">${ic('close')}</button>`;
+}
+function head(title, extra) { return `<header><h2>${esc(title)}</h2>${extra || ''}</header>`; }
+const empty = (icon, t, d) => `<div class="empty">${ic(icon)}<b>${esc(t)}</b>${esc(d)}</div>`;
+const flt = (ph) => `<input class="input filter" id="flt" placeholder="${ph}" aria-label="${ph}" value="${esc(filter)}">`;
+const match = (x) => !filter || ((x.title || x.filename || '') + ' ' + (x.url || '')).toLowerCase().includes(filter.toLowerCase());
+const urlRow = (x, rm) => `<div class="row link" role="button" tabindex="0" data-url="${esc(x.url)}" title="${esc(x.url)}"><span class="fav">${esc(AE.letter(x.title, x.url))}</span><span class="grow"><div class="trunc">${esc(x.title || x.url)}</div><div class="meta trunc">${esc(AE.hostOf(x.url))}${x.visited_at ? ' · ' + esc(AE.when(x.visited_at)) : ''}</div></span>${rm ? `<span class="acts"><button class="icon-btn" data-rm="${esc(x.url)}" title="Remove" aria-label="Remove bookmark">${ic('trash')}</button></span>` : ''}</div>`;
+
+let pw = '';
+const gen = { length: 20, upper: true, lower: true, digits: true, symbols: true, no_ambiguous: true };
+const makePw = () => send({ action: 'generate_password', ...gen });
+function strength() {
+  const amb = gen.no_ambiguous;
+  const n = (gen.upper ? (amb ? 24 : 26) : 0) + (gen.lower ? (amb ? 25 : 26) : 0) + (gen.digits ? (amb ? 8 : 10) : 0) + (gen.symbols ? (amb ? 23 : 24) : 0);
+  const bits = n ? Math.floor(pw.length * Math.log2(n)) : 0;
+  return pw ? `${bits < 60 ? 'Weak' : bits < 90 ? 'Good' : 'Strong'} · about ${bits} bits (estimate)` : '';
+}
+window.__aetherPassword = (p) => { pw = p; if (sec === 'generate') render(true); };
+
+let net = null;
+window.__aetherNet = (d) => { net = d; if (sec === 'veil' || sec === 'radar') render(true); };
+setInterval(() => { if (sec === 'veil' || sec === 'radar') send({ action: 'net_snapshot' }); }, 2000);
+const tag = (t) => `<span class="muted" style="font-size:10px;letter-spacing:.06em"> ${t}</span>`;
+
+const PANELS = {
+  radar(s) {
+    const kv = (k, v, t) => `<div class="stat"><span class="muted">${k}${t ? tag(t) : ''}</span><b>${esc(v)}</b></div>`;
+    const a = s.tabs.find(x => x.id === s.active_tab_id);
+    const m = a && /^(https?):\/\/([^\/?#]+)/i.exec(a.url);
+    if (!m) return head('Radar') + '<div class="pad"><div class="note">Radar shows details for http(s) sites. Open a website tab.</div></div>';
+    const host = m[2].split('@').pop().split(':')[0].toLowerCase(), https = m[1].toLowerCase() === 'https';
+    const off = !s.privacy.filtering_enabled || (s.privacy.exceptions || []).some(e => host === e || host.endsWith('.' + e));
+    const third = net ? [...new Set(net.all_pages.filter(p => p[0] === host).map(p => p[1]))] : [];
+    return head('Radar') + `<div class="pad">${kv('Domain', host, 'OBSERVED')}${kv('Connection', https ? 'HTTPS (encrypted)' : 'HTTP (not encrypted)', 'OBSERVED')}${kv('Shield on this site', off ? 'Off' : 'On', 'OBSERVED')}${kv('Third-party hosts contacted', net ? third.length : '...', 'INFERRED')}${third.slice(0, 12).map(h => `<div class="setrow"><span class="grow muted">${esc(h)}</span></div>`).join('')}${kv('Certificate details', 'Not available', 'UNAVAILABLE')}${kv('Site permissions', 'Not shown yet', 'UNAVAILABLE')}${kv('Cookies', 'Not collected', 'UNAVAILABLE')}<div class="note">HTTPS only means the connection is encrypted. It does not mean the site is safe or trustworthy, and Radar gives no safety score. Third-party means a different site from the page, judged from host names, since AETHER has no tracker database.</div></div>`;
+  },
+  veil(s) {
+    const kv = (k, v, t) => `<div class="stat"><span class="muted">${k}${tag(t)}</span><b>${esc(v)}</b></div>`;
+    if (!net) return head('VEIL Network') + '<div class="pad"><div class="note">Waiting for the first reading...</div></div>';
+    const time = (ms) => new Date(ms).toLocaleTimeString();
+    return head('VEIL Network') + `<div class="pad">${kv('Requests seen', net.total, 'OBSERVED')}${kv('Blocked by Shield', net.blocked, 'OBSERVED')}${kv('To other sites', net.third_party, 'INFERRED')}
+      ${Object.entries(net.by_type).map(([k, v]) => `<div class="setrow"><span class="grow muted">${esc(k)}</span><b>${v}</b></div>`).join('')}
+      <button class="btn small" data-do="netpause">${net.paused ? 'Resume' : 'Pause'} monitoring</button> <button class="btn small" data-do="netclear">Clear</button>
+      <div class="note">Top destinations</div>${net.top_hosts.map(([h, n]) => `<div class="setrow"><span class="grow">${esc(h)}</span><b>${n}</b></div>`).join('')}
+      <div class="note">Latest requests</div>${net.recent.map(e => `<div class="setrow"><span class="grow">${esc(e.host)}</span><span class="muted">${esc(e.kind)}${e.blocked ? ' · blocked' : ''}</span><span class="muted">${time(e.t_ms)}</span></div>`).join('')}
+      <div class="note">AETHER sees request-level events only: host, type and whether Shield blocked it. It cannot see HTTP status, sizes, timing, DNS, your public IP, cookies, certificates or WebRTC yet (UNAVAILABLE). Entries are kept in memory only, cover all tabs including private ones, and are never sent anywhere. This is not a VPN and does not hide your IP.</div></div>`;
+  },
+  reading(s) {
+    const q = filter.toLowerCase();
+    const it = (s.pocket || []).filter(x => !q || [x.title, x.url, x.note, x.folder].join(' ').toLowerCase().includes(q));
+    const field = (x, k, label) => `<input class="input" data-pk="${k}" data-u="${esc(x.url)}" aria-label="${label}" placeholder="${label}" value="${esc(x[k])}">`;
+    return head('Pocket', '<button class="btn small" data-do="pksave">Save page</button>') + flt('Search saved pages') + `<div class="list" id="list">${it.length ? it.map(x => `<div class="pad">${urlRow(x)}${field(x, 'note', 'Note')}${field(x, 'folder', 'Folder')}<button class="btn small" data-do="pkread" data-u="${esc(x.url)}">${x.is_read ? 'Mark unread' : 'Mark read'}</button> <button class="btn small" data-do="pkrm" data-u="${esc(x.url)}">Delete</button></div>`).join('') : empty('bookmark', filter ? 'No matches' : 'Nothing saved', 'Pages you save are stored on this PC.')}</div>`;
+  },
+  generate() {
+    const box = (k, label) => `<div class="setrow"><span class="grow">${label}</span><label class="switch"><input type="checkbox" aria-label="${label}" data-gen="${k}" ${gen[k] ? 'checked' : ''}><i></i></label></div>`;
+    return head('Generate') + `<div class="pad"><input class="input" id="pw" readonly aria-label="Generated password" value="${esc(pw)}"><div class="meta">${esc(strength())}</div>
+      <button class="btn small" data-do="gen">${pw ? 'Regenerate' : 'Generate'}</button> <button class="btn small" data-do="copy" ${pw ? '' : 'disabled'}>Copy</button>
+      <div class="setrow"><span class="grow">Length</span><input class="input" type="number" min="8" max="128" data-gen="length" aria-label="Length" value="${gen.length}" style="width:72px"></div>
+      ${box('upper', 'Uppercase')}${box('lower', 'Lowercase')}${box('digits', 'Numbers')}${box('symbols', 'Symbols')}${box('no_ambiguous', 'Exclude ambiguous')}
+      <div class="note">AETHER does not save this password. Copying puts it on the Windows clipboard, where clipboard history may keep it.</div></div>`;
+  },
+  bookmarks(s) { const it = s.bookmarks.filter(match); return head('Bookmarks') + flt('Filter bookmarks') + `<div class="list" id="list">${it.length ? it.map(x => urlRow(x, true)).join('') : empty('bookmark', filter ? 'No matches' : 'No bookmarks yet', filter ? 'Try a different search.' : 'Press Ctrl+D on a page to save it.')}</div>`; },
+  history(s) { const it = s.history.filter(match); return head('History', `<button class="btn small ${confirmArm === 'hist' ? 'danger' : ''}" data-do="hist" ${s.history.length ? '' : 'disabled'}>${confirmArm === 'hist' ? 'Click again to clear' : 'Clear'}</button>`) + flt('Search history') + `<div class="list" id="list">${it.length ? it.map(x => urlRow(x)).join('') : empty('clock', filter ? 'No matches' : 'No history yet', filter ? 'Try a different search.' : 'Pages you visit appear here. Private tabs are never recorded.')}</div>`; },
+  downloads(s) { const it = s.downloads.filter(match); return head('Downloads', `<button class="btn small" data-do="cldl" ${s.downloads.length ? '' : 'disabled'}>Clear list</button>`) + flt('Filter downloads') + `<div class="list" id="list">${it.length ? it.map(d => `<div class="row"><span class="fav">${ic('download', 12)}</span><span class="grow"><div class="trunc" title="${esc(d.filename)}">${esc(d.filename)}</div><div class="meta">${esc(AE.when(d.created_at))}</div></span><span class="badge ${d.status === 'completed' ? 'ok' : d.status === 'in_progress' ? 'soon' : 'bad'}">${esc(d.status.replace('_', ' '))}</span><button class="icon-btn" data-folder="${d.id}" title="Show in folder" aria-label="Show in folder" ${d.status === 'completed' ? '' : 'disabled'}>${ic('folder')}</button></div>`).join('') : empty('download', filter ? 'No matches' : 'No downloads yet', 'Files you download appear here.')}</div>`; },
+  notes(s) { return head('Notes') + `<div class="pad"><textarea class="input" id="notes" maxlength="6000" placeholder="A private scratchpad. It autosaves on this device." aria-label="Notes"></textarea><div class="note">Autosaves locally · one shared note · per-site notes are planned.</div></div>`; },
+  privacy(s) { const kv = (k, v) => `<div class="stat"><span class="muted">${k}</span><b>${esc(v)}</b></div>`; const sw = (label, key, on) => `<div class="setrow"><span class="grow">${label}</span><label class="switch"><input type="checkbox" data-core="${key}" ${on ? 'checked' : ''}><i></i></label></div>`;
+    return head('Privacy Centre') + `<div class="pad">${kv('Trackers blocked', s.privacy.trackers_blocked)}${kv('HTTPS upgrades', s.privacy.https_upgrades)}${kv('Built-in rules', s.privacy_rules)}${sw('Block known trackers', 'filter', s.privacy.filtering_enabled)}${sw('HTTPS-first', 'https', s.https_first)}${(s.privacy.exceptions || []).map(h => `<div class="setrow"><span class="grow">${esc(h)}</span><button class="btn small" data-do="shrm" data-u="${esc(h)}">Remove</button></div>`).join('')}<button class="btn small" data-do="shadd">Turn off for this site</button>
+      <div class="note">Built-in lists (EasyList, EasyPrivacy, uBlock, Brave): ${s.privacy.bundled_rules} rules. Your own list: ${s.privacy.custom_rules} rules. Paste an EasyList or EasyPrivacy-style list to block far more.</div><textarea class="input" id="shr" rows="4" aria-label="Filter list" placeholder="||ads.example.com^"></textarea><button class="btn small" data-do="shload">Load list</button> <button class="btn small" data-do="shclear">Remove list</button><div class="note">Counts are since this launch. Shield blocks requests that match its built-in filter list. It does not block cookies, fingerprinting or anything missing from the list. Exceptions apply per site, including subdomains. It is not anonymity and does not hide your IP address.</div><div style="margin-top:12px"><button class="btn small" data-url="aether://settings#privacy">All privacy settings</button></div></div>`; },
+  resources(s) { const kv = (k, v) => `<div class="stat"><span class="muted">${k}</span><b>${esc(v)}</b></div>`; const t = s.tabs;
+    return head('Resource Monitor') + `<div class="pad">${kv('Open tabs', t.length)}${kv('Live web views', s.live_views)}${kv('Pinned tabs', t.filter(x => x.pinned).length)}${kv('Private tabs', t.filter(x => x.is_private).length)}${kv('Tabs loading', t.filter(x => x.is_loading).length)}${kv('Power profile', s.power_profile)}<div class="note">These numbers are exact counts from the browser. CPU, memory and network readings arrive with AETHER Pulse (Phase 4); nothing here is estimated.</div></div>`; },
+  planned(s, k) { const p = PLANNED[k]; return head(p[0], `<span class="badge soon">Planned · ${p[2]}</span>`) + `<div class="pad">${empty('info', 'Not available yet', p[1] + ' This section is a placeholder and does not do anything yet.')}</div>`; }
+};
+
+function render(force) {
+  const s = AE.state; if (!s) return; const want = s.prefs['ui.sidebar_section'];
+  const changed = want !== sec; sec = want; rail();
+  const editing = document.activeElement && document.activeElement.matches('#notes,#flt,#shr,[data-pk]');
+  if (!changed && editing && !force) return;
+  const html = PLANNED[sec] ? PANELS.planned(s, sec) : PANELS[sec](s); const panel = $('#panel');
+  const keepFocus = document.activeElement && document.activeElement.id === 'flt'; 
+  panel.innerHTML = html; if (changed) { panel.style.animation = 'none'; void panel.offsetWidth; panel.style.animation = ''; }
+  const n = $('#notes'); if (n) n.value = s.prefs['ui.notes'] || '';
+  if (keepFocus) { const f = $('#flt'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+}
+window.onState = (kind) => { if (kind === 'full') { const s = AE.state; if (s.prefs['ui.sidebar_section'] !== sec || !editingNow()) render(); } else if (sec === 'resources') render(true); };
+const editingNow = () => document.activeElement && document.activeElement.matches('#notes,#flt,#shr,[data-pk]');
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-sec],[data-close],[data-url],[data-rm],[data-folder],[data-do]'); if (!t) return;
+  if (t.dataset.sec) { filter = ''; send({ action: 'set_pref', key: 'ui.sidebar_section', value: t.dataset.sec }); }
+  else if ('close' in t.dataset) send({ action: 'toggle_sidebar' });
+  else if (t.dataset.rm) send({ action: 'remove_bookmark', url: t.dataset.rm });
+  else if (t.dataset.folder) send({ action: 'show_in_folder', id: +t.dataset.folder });
+  else if (t.dataset.url && t.closest('.row')) open(t.dataset.url, e); else if (t.dataset.url) send({ action: 'navigate', url: t.dataset.url });
+  else if (t.dataset.do === 'gen') makePw();
+  else if (t.dataset.do === 'copy') { const i = $('#pw'); i.select(); toast(document.execCommand('copy') ? 'info' : 'error', i.selectionEnd ? 'Copy requested' : 'Nothing to copy'); }
+  else if (t.dataset.do === 'pksave') send({ action: 'pocket_save' });
+  else if (t.dataset.do === 'pkrm') send({ action: 'pocket_remove', url: t.dataset.u });
+  else if (t.dataset.do === 'pkread') pkUpdate(t.dataset.u, { is_read: !pkFind(t.dataset.u).is_read });
+  else if (t.dataset.do === 'shadd') send({ action: 'shield_exception', allow: true });
+  else if (t.dataset.do === 'shrm') send({ action: 'shield_exception', host: t.dataset.u, allow: false });
+  else if (t.dataset.do === 'shload') send({ action: 'shield_rules', rules: $('#shr').value });
+  else if (t.dataset.do === 'shclear') send({ action: 'shield_rules', rules: '' });
+  else if (t.dataset.do === 'netpause') send({ action: 'net_pause', paused: !(net && net.paused) });
+  else if (t.dataset.do === 'netclear') { send({ action: 'net_clear' }); net = null; render(true); }
+  else if (t.dataset.do === 'cldl') send({ action: 'clear_downloads' });
+  else if (t.dataset.do === 'hist') { if (confirmArm === 'hist') { confirmArm = null; send({ action: 'clear_history' }); } else { confirmArm = 'hist'; render(true); setTimeout(() => { confirmArm = null; render(true); }, 3000); } }
+});
+document.addEventListener('auxclick', (e) => { const t = e.target.closest('.row[data-url]'); if (t && e.button === 1) { e.preventDefault(); open(t.dataset.url, e); } });
+document.addEventListener('keydown', (e) => { const t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t.classList && t.classList.contains('row') && t.dataset.url) { e.preventDefault(); open(t.dataset.url); } });
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'flt') { filter = t.value; const s = AE.state, sel = $('#list'); if (sel) { const tmp = document.createElement('div'); tmp.innerHTML = PANELS[sec](s); sel.innerHTML = tmp.querySelector('#list').innerHTML; } }
+  else if (t.id === 'notes') { clearTimeout(noteTimer); noteTimer = setTimeout(() => send({ action: 'set_pref', key: 'ui.notes', value: t.value }), 600); }
+});
+const pkFind = (u) => AE.state.pocket.find(x => x.url === u);
+function pkUpdate(url, patch) {
+  const x = Object.assign(pkFind(url), patch);
+  send({ action: 'pocket_update', url, note: x.note, folder: x.folder, is_read: x.is_read });
+}
+document.addEventListener('change', (e) => { const t = e.target;
+  if (t.dataset.pk) { pkUpdate(t.dataset.u, { [t.dataset.pk]: t.value }); return; }
+  if (t.dataset.gen) { gen[t.dataset.gen] = t.type === 'checkbox' ? t.checked : +t.value; pw = ''; render(true); return; }
+  if (!t.dataset.core) return;
+  if (t.dataset.core === 'filter') send({ action: 'toggle_filtering', enabled: t.checked }); else if (t.dataset.core === 'https') send({ action: 'toggle_https_first', enabled: t.checked }); });
+
+// resize: live width while dragging, persisted once on release
+const grip = $('#grip'); let drag = null;
+grip.addEventListener('pointerdown', (e) => { drag = { x: e.screenX, w: window.innerWidth }; grip.setPointerCapture(e.pointerId); grip.classList.add('drag'); });
+let raf = 0, pending = 0;
+grip.addEventListener('pointermove', (e) => { if (!drag) return; pending = Math.max(220, Math.min(520, Math.round(drag.w + e.screenX - drag.x)));
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; send({ action: 'set_sidebar_width', width: pending }); }); });
+const endDrag = () => { if (!drag) return; drag = null; grip.classList.remove('drag'); if (pending) send({ action: 'set_pref', key: 'ui.sidebar_width', value: String(pending) }); };
+grip.addEventListener('pointerup', endDrag); grip.addEventListener('pointercancel', endDrag);
+grip.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const w = Math.max(220, Math.min(520, window.innerWidth + (e.key === 'ArrowRight' ? 20 : -20))); send({ action: 'set_pref', key: 'ui.sidebar_width', value: String(w) }); } });
+send({ action: 'init' });
+</script></body></html>

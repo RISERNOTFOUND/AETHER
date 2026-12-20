@@ -1,0 +1,15 @@
+[package]
+name = "aether-benchmarks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+network-manager = { path = "../crates/network-manager" }
+privacy-engine = { path = "../crates/privacy-engine" }
+tab-manager = { path = "../crates/tab-manager" }
+criterion.workspace = true
+
+[[bench]]
+name = "aether_bench"
+harness = false

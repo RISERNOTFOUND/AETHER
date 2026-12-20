@@ -1,0 +1,20 @@
+[package]
+name = "browser-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+network-manager = { path = "../network-manager" }
+privacy-engine = { path = "../privacy-engine" }
+power-manager = { path = "../power-manager" }
+tab-manager = { path = "../tab-manager" }
+storage = { path = "../storage" }
+permissions = { path = "../permissions" }
+rendering = { path = "../rendering" }
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+security-suite = { path = "../security-suite" }

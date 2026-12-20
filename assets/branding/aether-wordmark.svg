@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80">
+  <defs>
+    <linearGradient id="wordGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f3f4f6"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="80" rx="12" fill="#0b0f19"/>
+  <text x="28" y="52" font-family="Segoe UI, system-ui, sans-serif" font-size="36" font-weight="700" letter-spacing="10" fill="url(#wordGrad)">AETHER</text>
+</svg>

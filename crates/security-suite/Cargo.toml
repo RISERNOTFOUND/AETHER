@@ -1,0 +1,14 @@
+[package]
+name = "security-suite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aes-gcm = "0.10"
+argon2 = "0.5"
+rand = "0.8"
+zeroize = { version = "1.8", features = ["derive"] }
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true

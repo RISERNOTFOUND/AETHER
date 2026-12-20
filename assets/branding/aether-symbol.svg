@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="aetherGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="aetherDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#0b0f19"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#aetherDark)"/>
+  <polygon points="64,14 106,38 106,86 64,114 22,86 22,38" fill="none" stroke="url(#aetherGrad)" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="64,28 92,84 64,72 36,84" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="64" y1="28" x2="64" y2="72" stroke="#3b82f6" stroke-width="2.5"/>
+  <circle cx="64" cy="72" r="5" fill="#22d3ee"/>
+</svg>
