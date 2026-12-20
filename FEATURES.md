@@ -20,4 +20,4 @@
 - Certificate, DNS, threat-intelligence, download-scanning, and hardening labs require Windows/API integration.
 - Virtual Camera is blocked until a Windows virtual-camera media-device implementation is added.
 
-The live checklist is [AETHER_V2_IMPLEMENTATION_STATUS.md](AETHER_V2_IMPLEMENTATION_STATUS.md).
+The public product status is [STATUS.md](STATUS.md).

@@ -25,7 +25,7 @@
 
 ### Files inspected and changed
 
-- Inspected: `README.md`, `PROJECT_AETHER_HANDOVER_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_CHANGE_REPORT.md`, `AETHER_V2_IMPLEMENTATION_STATUS.md`, source manifests, hidden files, and repository text files outside generated/dependency exclusions.
+- Inspected: `README.md`, public documentation, source manifests, hidden files, and repository text files outside generated/dependency exclusions.
 - Changed: the four requested reports and this audit. Replaced environment-specific language with portable paths/placeholders and removed unnecessary authoring-environment details.
 - Personal information discovered: no personal names, usernames, email addresses, credentials, API keys, tokens, or private account identifiers.
 - Remaining risks: generated artifacts, dependency caches, and any future Git history require a final release-time scan; WebView runtime data must not be packaged.

@@ -2,7 +2,7 @@
 
 ## Before changing code
 
-Read `README.md`, `AETHER_V2_IMPLEMENTATION_STATUS.md`, `docs/ARCHITECTURE.md`, `SECURITY.md`, and the relevant crate documentation. Preserve the existing Rust/Tao/Wry architecture unless a change is justified by a documented limitation.
+Read `README.md`, `STATUS.md`, `docs/ARCHITECTURE.md`, `SECURITY.md`, and the relevant crate documentation. Preserve the existing Rust/Tao/Wry architecture unless a change is justified by a documented limitation.
 
 ## Change expectations
 

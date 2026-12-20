@@ -22,4 +22,4 @@ AETHER Shields evaluates navigation requests with the bundled filter engine and 
 
 ## Security limitations
 
-The application does not claim anonymity, complete phishing protection, certificate-lab parity, packet capture, or a clean-download verdict solely from hashing. Platform-dependent capabilities are marked in `AETHER_V2_IMPLEMENTATION_STATUS.md`.
+The application does not claim anonymity, complete phishing protection, certificate-lab parity, packet capture, or a clean-download verdict solely from hashing. Platform-dependent capabilities are marked in `STATUS.md`.
