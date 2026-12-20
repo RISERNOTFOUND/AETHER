@@ -3,6 +3,7 @@
 <plist version="1.0"><dict>
 <key>CFBundleDisplayName</key><string>AETHER</string><key>CFBundleName</key><string>AETHER</string>
 <key>CFBundleIdentifier</key><string>com.risernotfound.aether</string><key>CFBundleExecutable</key><string>aether-browser</string>
+<key>CFBundleIconFile</key><string>aether_icon.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string><key>CFBundleSignature</key><string>AETH</string>
 <key>CFBundleVersion</key><string>0.1.0</string><key>CFBundleShortVersionString</key><string>0.1.0</string>
 <key>NSHighResolutionCapable</key><true/>

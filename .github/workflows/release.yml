@@ -33,8 +33,10 @@ jobs:
           set -euo pipefail
           version="${AETHER_VERSION#v}"; app="dist/AETHER.app"
           mkdir -p "$app/Contents/MacOS"
+          mkdir -p "$app/Contents/Resources"
           cp target/release/aether-browser "$app/Contents/MacOS/aether-browser"
           cp packaging/macos/Info.plist "$app/Contents/Info.plist"
+          cp packaging/icons/aether_icon.icns "$app/Contents/Resources/aether_icon.icns"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $version" "$app/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$app/Contents/Info.plist"
           chmod +x "$app/Contents/MacOS/aether-browser"
