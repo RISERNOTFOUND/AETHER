@@ -1,5 +1,19 @@
 # Building AETHER
 
+## Platform compatibility in 0.20.0-prealpha.0
+
+| Area | Windows | macOS |
+|---|---|---|
+| Windowing | Tao + Wry + Edge WebView2 | Tao + Wry + WKWebView |
+| Data directory | `%LOCALAPPDATA%\Aether` | `~/Library/Application Support/Aether` |
+| Core browsing, tabs, history, bookmarks | Supported | Supported through the Wry platform backend |
+| Native folder chooser | Supported | Supported through `rfd` |
+| WebView2 request interception and Windows DNS commands | Supported | Not available |
+| AETHER MAX network refresh prompt | Windows `ipconfig` commands | Not available |
+| Chrome extension runtime | Not enabled in this pre-alpha | Not enabled in this pre-alpha |
+
+The shared Rust core is intended to compile on both platforms. Platform-specific behavior is guarded in the application layer; Windows/WebView2 functionality must not be described as available on macOS.
+
 ## Requirements
 
 - Windows 10 or later.

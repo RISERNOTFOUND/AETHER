@@ -16,7 +16,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.20.0-prealpha.0"
 edition = "2021"
 license = "MIT"
 authors = ["Project Aether Contributors"]
@@ -60,6 +60,7 @@ tao.workspace = true
 wry.workspace = true
 url.workspace = true
 chrono.workspace = true
+rfd = "0.15"
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.36"

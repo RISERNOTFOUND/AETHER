@@ -92,6 +92,7 @@ impl StorageManager {
             );
             ",
         )?;
+        let _ = conn.execute("ALTER TABLE history ADD COLUMN max_scope INTEGER NOT NULL DEFAULT 0", []);
         let storage = Self { conn };
         // A download that was still running when the app last exited can never finish.
         storage.conn.execute(
@@ -317,11 +318,20 @@ impl StorageManager {
     }
 
     pub fn add_history(&self, title: &str, url: &str) -> Result<()> {
+        self.add_history_scoped(title, url, false)
+    }
+
+    pub fn add_history_scoped(&self, title: &str, url: &str, max_scope: bool) -> Result<()> {
         let now = chrono::Utc::now().to_rfc3339();
         self.conn.execute(
-            "INSERT INTO history (title, url, visited_at) VALUES (?1, ?2, ?3)",
-            params![title, url, now],
+            "INSERT INTO history (title, url, visited_at, max_scope) VALUES (?1, ?2, ?3, ?4)",
+            params![title, url, now, max_scope as i64],
         )?;
+        Ok(())
+    }
+
+    pub fn clear_max_history(&self) -> Result<()> {
+        self.conn.execute("DELETE FROM history WHERE max_scope = 1", [])?;
         Ok(())
     }
 

@@ -53,7 +53,18 @@ function strength() {
 window.__aetherPassword = (p) => { pw = p; if (sec === 'generate') render(true); };
 
 let net = null;
-window.__aetherNet = (d) => { net = d; if (sec === 'veil' || sec === 'radar') render(true); };
+window.__aetherNet = (d) => {
+  net = d;
+  if (sec !== 'veil' && sec !== 'radar') return;
+  const scroller = $('#panel .pad, #panel .list');
+  const scrollTop = scroller ? scroller.scrollTop : 0;
+  const active = document.activeElement;
+  const activeId = active && active.id;
+  render(true);
+  const next = $('#panel .pad, #panel .list');
+  if (next) next.scrollTop = scrollTop;
+  if (activeId) { const restored = document.getElementById(activeId); if (restored) restored.focus({ preventScroll: true }); }
+};
 setInterval(() => { if (sec === 'veil' || sec === 'radar') send({ action: 'net_snapshot' }); }, 2000);
 const tag = (t) => `<span class="muted" style="font-size:10px;letter-spacing:.06em"> ${t}</span>`;
 

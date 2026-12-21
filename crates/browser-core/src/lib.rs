@@ -130,6 +130,18 @@ impl BrowserCore {
         };
         core.load_persisted_settings();
         core.load_prefs();
+        if core.pref_bool("ui.restore_session") {
+            if let Ok(Some(raw)) = core.storage.get_setting("session.tabs") {
+                if let Ok(urls) = serde_json::from_str::<Vec<String>>(&raw) {
+                    core.tabs.tabs.clear();
+                    core.tabs.active_tab_id = None;
+                    for url in urls.into_iter().filter(|u| !u.starts_with("aether://") && !u.is_empty()).take(32) {
+                        core.tabs.create_tab(&url, &url, false);
+                    }
+                    if core.tabs.tabs.is_empty() { core.tabs.create_tab("aether://newtab", "New Tab", false); }
+                }
+            }
+        }
         Ok(core)
     }
 
@@ -349,7 +361,7 @@ impl BrowserCore {
     /// Restores every setting to its default and removes the stored values.
     pub fn reset_settings(&mut self) -> Result<(), String> {
         self.storage
-            .delete_settings(&[KEY_THEME, KEY_POWER, KEY_HTTPS_FIRST, KEY_FILTERING], prefs::PREFIX)
+            .delete_settings(&[KEY_THEME, KEY_POWER, KEY_HTTPS_FIRST, KEY_FILTERING, "ui.fingerprint_mode"], prefs::PREFIX)
             .map_err(|e| format!("Could not reset settings: {e}"))?;
         self.theme = "midnight".to_string();
         self.power.apply_profile(PowerProfile::Balanced);
