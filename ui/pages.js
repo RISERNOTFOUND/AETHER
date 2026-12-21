@@ -17,8 +17,15 @@ function renderPage(kind) {
     if (AE.navStack.length > 16) AE.navStack.shift();
   }
   clearTimeout(AE.clockT); page.className = 'pg-' + name; page.onclick = page.onchange = page.oninput = null;
-  ({ newtab: pgNewtab, settings: pgSettings, history: pgList, bookmarks: pgList, downloads: pgList, security: pgGenerate, cyber: pgCyber, about: pgAbout }[name] || pgMissing)(page, name, sec);
+  ({ newtab: pgNewtab, settings: pgSettings, history: pgList, bookmarks: pgList, downloads: pgList, extensions: pgExtensions, security: pgGenerate, cyber: pgCyber, about: pgAbout }[name] || pgMissing)(page, name, sec);
   if (prev === lastRoute) page.scrollTop = st;
+}
+
+function pgExtensions(page) {
+  page.innerHTML = `<div class="pgwrap"><div class="listhead"><div class="grow"><h1>Extensions</h1><p class="lead">Manage extensions installed in AETHER.</p></div><button class="btn primary" data-do="extension-install">Install extension…</button></div>
+    <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px;margin-bottom:16px;border-color:var(--line-2)"><div><b>Chrome Web Store compatibility</b><p class="muted" style="margin:4px 0 0;font-size:12px;max-width:620px">Store browsing is available, but extensions require AETHER’s isolated extension runtime before they can be installed safely.</p></div><button class="btn" data-do="extension-store">Open Web Store</button></section>
+    <section class="card"><div class="empty">${ic('layers')}<b>No extensions installed</b>Install a trusted extension package to manage it here.</div></section><p class="faint" style="font-size:12px;margin-top:14px">AETHER will request permissions before an extension is enabled. Extensions never receive access to private MAX windows.</p></div>`;
+  page.onclick = (e) => { const t = e.target.closest('[data-do]'); if (!t) return; if (t.dataset.do === 'extension-store') send({ action: 'navigate', url: 'https://chromewebstore.google.com/' }); if (t.dataset.do === 'extension-install') toast('blocked', 'Extension runtime is not enabled yet.'); };
 }
 const openUrl = (url, e) => send({ action: 'open_url', url, new_tab: !!(e && (e.ctrlKey || e.metaKey || e.button === 1)) });
 const favTile = (x) => `<button class="tile halo tilt" data-url="${esc(x.url)}" title="${esc(x.url)}"><span class="fav">${esc(AE.letter(x.title, x.url))}</span><span class="t trunc">${esc(x.title && x.title !== x.url ? x.title : AE.hostOf(x.url))}</span></button>`;
@@ -35,9 +42,9 @@ function pgNewtab(page) {
   const rowOf = (x) => `<div class="row link" role="button" tabindex="0" data-url="${esc(x.url)}"><span class="fav">${esc(AE.letter(x.title, x.url))}</span><span class="grow"><div class="trunc">${esc(x.title || x.url)}</div><div class="meta trunc">${esc(AE.hostOf(x.url))}</div></span></div>`;
   const hr = new Date().getHours(), hello = hr < 5 ? 'Working late' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   page.innerHTML = `<div class="nt ae-panel-enter ${p['ui.nt_layout'] === 'compact' ? 'compact' : ''}">${['aurora', 'midnight'].includes(s.wallpaper_kind) ? '<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>' : ''}
-    <div class="nt-hero">${logo(76, 'ntl')}<div class="nt-word">AETHER</div><div class="nt-hello">${hello}. Private by design.</div></div>
+    <div class="nt-shell"><header class="nt-hero">${logo(64, 'ntl')}<div class="nt-kicker">LOCAL START PAGE <span></span> ZERO TELEMETRY</div><div class="nt-word">AETHER</div><div class="nt-hello">${hello}. Your browsing space, kept on this device.</div></header>
     ${on('ui.nt_clock') ? '<div class="nt-clock"><div id="nt-time"></div><div id="nt-date"></div></div>' : ''}
-    <form class="nt-search" role="search" id="nt-form">${ic('search')}<input id="nt-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search the web or enter an address" placeholder="Search DuckDuckGo or enter an address"><button class="btn primary magnet" type="submit">Search</button></form>
+    <form class="nt-search" role="search" id="nt-form">${ic('search')}<input id="nt-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search the web or enter an address" placeholder="Search the web or enter an address"><span class="nt-search-hint">DuckDuckGo</span><button class="btn primary magnet" type="submit">Go</button></form>
     ${tiles.length ? `<section class="nt-sec" aria-label="Most visited"><h2>Most visited</h2><div class="tiles ae-stagger">${tiles.map(favTile).join('')}</div></section>` : (on('ui.nt_shortcuts') ? `<section class="nt-sec"><div class="panel empty">${ic('globe')}<b>No shortcuts yet</b>Sites you visit often will appear here.</div></section>` : '')}
     ${recent.length || marks.length ? `<div class="nt-cols">${recent.length ? `<section class="panel halo"><h2 class="muted" style="margin:4px 8px;font-size:12px">RECENTLY VISITED</h2>${recent.map(rowOf).join('')}</section>` : '<div></div>'}${marks.length ? `<section class="panel halo"><h2 class="muted" style="margin:4px 8px;font-size:12px">BOOKMARKS</h2>${marks.map(rowOf).join('')}</section>` : '<div></div>'}</div>` : ''}
     ${showPrivacy ? `<section class="nt-sec" aria-label="Privacy statistics"><h2>Privacy (this session)</h2><div class="nt-stats"><div class="nt-stat"><b>${Number(s.privacy && s.privacy.trackers_blocked || 0)}</b><span>Blocked requests</span></div><div class="nt-stat"><b>${Number(s.privacy && s.privacy.https_upgrades || 0)}</b><span>HTTPS upgrades</span></div><div class="nt-stat"><b>${Number(s.privacy_rules || 0)}</b><span>Active filter rules</span></div></div></section>` : ''}
@@ -48,12 +55,12 @@ function pgNewtab(page) {
       <button class="btn primary" data-url="aether://cyber">${ic('shield')}Cybersecurity</button>
       <button class="btn" data-do="side" data-v="veil">${ic('activity')}Live Network</button>
       <button class="btn" data-do="side" data-v="radar">${ic('globe')}Site Radar</button>
-      <button class="btn" data-url="aether://settings#newtab">${ic('settings')}Customise this page</button></div></div>`;
+      <button class="btn" data-url="aether://settings#newtab">${ic('settings')}Customise this page</button><button class="btn primary" data-do="feature-control">${ic('settings')}Feature Control</button></div></div><footer class="nt-foot"><span>AETHER / PRIVATE BY DESIGN</span><span>Ctrl + L focuses the address bar</span></footer></div>`;
   const q = $('#nt-q'); setTimeout(() => { if (!ovKind && document.activeElement !== $('#omni') && route(activeTab().url)) q.focus(); }, 30);
   $('#nt-form').onsubmit = (e) => { e.preventDefault(); const v = q.value.trim(); if (v) send({ action: 'navigate', url: v }); };
   page.onclick = (e) => {
     const t = e.target.closest('[data-url],[data-do]'); if (!t) return;
-    if (t.dataset.do === 'side') send({ action: 'open_sidebar', section: t.dataset.v }); else openUrl(t.dataset.url, e);
+    if (t.dataset.do === 'side') send({ action: 'open_sidebar', section: t.dataset.v }); else if (t.dataset.do === 'feature-control') send({ action: 'open_feature_control' }); else openUrl(t.dataset.url, e);
   };
   page.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.url && e.target.getAttribute('role') === 'button') { e.preventDefault(); openUrl(e.target.dataset.url); } };
   if (on('ui.nt_clock')) {
@@ -83,7 +90,7 @@ function pgSettings(page, name, sec) {
       ${sRow('Corner radius', 'Adjust rounded corners across controls and panels.', sSelect('data-pref="ui.radius"', [['sharp', 'Sharp'], ['standard', 'Standard'], ['pill', 'Soft / Pill']], p['ui.radius'] || 'standard'))}
       ${sRow('Interface density', 'Compact reduces control and tab heights.', sSelect('data-pref="ui.density"', [['comfortable', 'Comfortable'], ['compact', 'Compact']], p['ui.density']))}
       ${sRow('Tab shape', 'Rounded or flat tab corners.', sSelect('data-pref="ui.tab_style"', [['rounded', 'Rounded'], ['flat', 'Flat']], p['ui.tab_style']))}
-      ${sRow('Animation intensity', 'Full, reduced (short fades only) or off. Your system reduced-motion preference is respected too.', sSelect('data-pref="ui.motion"', [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']], p['ui.motion']))}
+      ${sRow('Animation intensity', 'Controls homepage cinematic effects, panel reveals, aurora motion and cursor interactions.', sSelect('data-pref="ui.motion"', [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']], p['ui.motion']))}
       ${sRow('Animation speed', 'Scales centralized motion durations.', sSelect('data-pref="ui.motion_speed"', [['0.5', 'Fast (0.5x)'], ['0.75', 'Snappy (0.75x)'], ['1', 'Normal (1x)'], ['1.25', 'Relaxed (1.25x)'], ['1.5', 'Slow (1.5x)']], p['ui.motion_speed'] || '1'))}
       ${sRow('Sidebar', `Show the sidebar (${MOD_KEY}+B). Drag its right edge to resize.`, sSwitch('data-core="sidebar"', pr('ui.sidebar_open')))}
       ${sRow('Sidebar position', 'Choose which side hosts the sidebar.', sSelect('data-pref="ui.sidebar_side"', [['left', 'Left'], ['right', 'Right']], p['ui.sidebar_side'] || 'left'))}
@@ -105,6 +112,8 @@ function pgSettings(page, name, sec) {
     privacy: () => `<div class="sgroup halo">
       ${sRow('HTTPS-first', 'Upgrade http:// addresses and link navigations to https://. Local addresses are left alone. If a site only supports HTTP it will fail to load (a “continue anyway” option is planned).', sSwitch('data-core="https"', s.https_first))}
       ${sRow('Block known trackers', `Checks the address of each page you navigate to against ${s.privacy_rules} built-in rules. It does not yet filter embedded scripts or images.`, sSwitch('data-core="filter"', s.privacy.filtering_enabled))}
+      ${sRow('Generic device profile', 'Present a common Windows-like device profile to websites. This reduces uniqueness; it is not Tor and does not hide your IP address.', sSwitch('data-pref="ui.fingerprint_mode"', pr('ui.fingerprint_mode')))}
+      ${sRow('Tor routing <span class="badge soon">Optional · requires Tor</span>', 'Route browser traffic through a locally running Tor SOCKS proxy when configured. This control is disabled until AETHER detects a Tor service; it does not claim anonymity by itself.', sSwitch('data-core="tor"', false, true))}
       ${sRow('Statistics', `${s.privacy.trackers_blocked} navigations blocked · ${s.privacy.https_upgrades} HTTPS upgrades (since this launch)`, '')}
       ${sRow('Browsing history', 'Delete all saved history from this device.', `<button class="btn danger" data-do="clearhist">${ic('trash')}Clear history</button>`)}</div>
       <div class="sgroup halo">
@@ -116,12 +125,14 @@ function pgSettings(page, name, sec) {
       ${sRow('Power profile', 'Eco, Balanced or Performance. The choice is saved and shared with the power manager; tab hibernation will use it in Phase 4.', sSelect('data-core="power"', [['Eco', 'Eco'], ['Balanced', 'Balanced'], ['Performance', 'Performance']], s.power_profile))}
       ${sRow('Hibernate inactive tabs <span class="badge soon">Planned · Phase 4</span>', 'Automatically suspend tabs you are not using. Not implemented yet, so there is no control here.', '')}</div>`,
     downloads: () => `<div class="sgroup halo">
-      ${sRow('Download location', 'Files are saved to your platform Downloads folder. A custom location is not supported yet.', '')}
+      ${sRow('Download location', esc(p['ui.download_dir'] || 'System Downloads folder'), `<button class="btn" data-do="choose-download-folder">${ic('folder')}Choose folder</button>`)}
       ${sRow('Naming', 'Downloads start immediately without a prompt. If a file already exists it is saved as “name (1)”.', '')}
       ${sRow('Download list', `${s.downloads.length} entr${s.downloads.length === 1 ? 'y' : 'ies'} saved. Clearing removes the list only, not the files.`, `<button class="btn" data-do="cleardl">Clear list</button>`)}</div>`,
     startup: () => `<div class="sgroup halo">
       ${sRow('Startup animation', 'Shows the AETHER intro with the real start-up steps. You can skip it with any key or click.', sSwitch('data-pref="ui.startup_anim"', pr('ui.startup_anim')))}
       ${sRow('On launch', 'AETHER opens the New Tab page.', '')}
+      ${sRow('Restore previous session', 'Reopen non-private web tabs from the last clean shutdown.', sSwitch('data-pref="ui.restore_session"', pr('ui.restore_session')))}
+      ${sRow('Hibernate inactive tabs', 'Automatically suspend background web tabs after inactivity. Active, pinned and private tabs are excluded.', sSwitch('data-pref="ui.hibernate_inactive"', pr('ui.hibernate_inactive')))}
       ${sRow('Restore previous session <span class="badge soon">Planned · Phase 3</span>', 'Reopen the tabs from last time. Not implemented yet.', '')}</div>`,
     advanced: () => `<div class="sgroup halo">
       ${sRow('Data location', 'Bookmarks, history, settings and browser web data are stored here.', `<code class="mono" style="font-size:12px;word-break:break-all;max-width:340px">${esc(s.data_dir)}</code>`)}
@@ -190,6 +201,7 @@ function pgSettings(page, name, sec) {
       toast('ok', 'Theme profile exported.');
     }
     else if (d === 'cleardl') send({ action: 'clear_downloads' });
+    else if (d === 'choose-download-folder') send({ action: 'choose_download_folder' });
     else if (d === 'sec-audit') send({ action: 'security_audit' });
     else if (d === 'sec-events') send({ action: 'security_events' });
     else if (d === 'sec-events-clear') { send({ action: 'clear_security_events' }); const el = $('#sec-events-out'); if (el) el.innerHTML = ''; }
@@ -283,7 +295,7 @@ function pgCyber(page, _name, sec) {
         ${sRow('HTTPS-first navigation', 'Upgrade plain HTTP navigations to HTTPS automatically.', sSwitch('data-core="https"', s.https_first))}
         ${sRow('AETHER Shields filtering', 'Block known ad and tracker requests using Brave adblock-rust.', sSwitch('data-core="filter"', p.filtering_enabled))}
         ${sRow('Active tab protocol', esc(at.url || 'New Tab'), statusBadge(isHttps, 'HTTPS', 'INTERNAL / HTTP'))}
-        ${sRow('AETHER MAX mode', 'Ephemeral session flag (suppresses history writes; separate WebView2 profile pending).', s.max_active ? `<button class="btn small danger" data-do="exit-max">Exit MAX</button>` : `<button class="btn small" data-do="enter-max">Enter MAX</button>`)}
+        ${sRow('AETHER MAX mode', 'Ephemeral session flag. Private tabs close when MAX ends.', s.max_active ? `<div style="display:flex;gap:8px"><button class="btn small" data-do="refresh-network">Refresh network</button><button class="btn small danger" data-do="exit-max">Exit MAX</button></div>` : `<button class="btn small" data-do="enter-max">Enter MAX</button>`)}
       </div>
       <div class="sgroup halo">
         ${sRow('Browser hardening audit', 'Real configuration check from the running Rust core.', `<button class="btn small" data-do="sec-audit">${ic('shield')}Run audit</button>`)}
@@ -334,6 +346,7 @@ function pgCyber(page, _name, sec) {
     else if (d === 'sec-events-clear') { send({ action: 'clear_security_events' }); const el = $('#sec-events-out'); if (el) el.innerHTML = ''; }
     else if (d === 'enter-max') send({ action: 'enter_max' });
     else if (d === 'exit-max') send({ action: 'exit_max' });
+    else if (d === 'refresh-network') confirmDlg('Refresh network lease?', 'AETHER will release and renew this computer’s network lease. Your connection may briefly drop and every app will be affected.', 'Run commands', () => send({ action: 'refresh_network_lease' }));
     else if (d === 'open-veil') send({ action: 'open_sidebar', section: 'veil' });
     else if (d === 'open-radar') send({ action: 'open_sidebar', section: 'radar' });
   };

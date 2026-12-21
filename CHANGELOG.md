@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.20.0-prealpha.0
+
+- Added a browser-first New Tab redesign with AETHER-native cinematic motion controls.
+- Added direct History (`Ctrl+H`) and Downloads (`Ctrl+J`) pages and an Extensions Manager entry point.
+- Added a separate AETHER Feature Control window (`Ctrl+Shift+F`) for visible feature controls.
+- Added configurable download-folder selection with native folder picking and collision-safe filenames.
+- Added session restore and opt-in automatic background-tab hibernation.
+- Added AETHER MAX as a separate process/profile with scoped MAX history cleanup, DNS flush reporting, and an explicit IP release/renew prompt on close.
+- Fixed back-navigation state reporting and VEIL Network scroll/focus jumps during live refresh.
+- Added an opt-in generic device-profile mode for standardized browser signals; it is not Tor and does not hide an IP address.
+- Added macOS compatibility documentation and marked Windows/WebView2-only features explicitly.
+
+This is a pre-alpha release. Chrome Web Store extension installation is not included yet; the manager UI is present, but native extension runtime support remains a follow-up rendering-stack project.
+
 ## Unreleased
 
 - Added configurable search providers and bang shortcuts.

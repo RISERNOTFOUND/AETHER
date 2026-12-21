@@ -108,23 +108,27 @@ body { display:block; }
 /* ---- pages ---- */
 .pgwrap { max-width:920px; margin:0 auto; padding:28px 28px 60px; }
 .pgwrap h1 { font:600 var(--fs-xl) var(--font-display); margin:0 0 4px; } .pgwrap .lead { color:var(--text-2); margin:0 0 20px; }
-.nt { min-height:100%; display:flex; flex-direction:column; align-items:center; padding:7vh 24px 48px; gap:22px; }
+.nt { min-height:100%; display:flex; flex-direction:column; align-items:stretch; padding:5vh clamp(24px,6vw,96px) 28px; gap:22px; background:radial-gradient(900px 520px at 78% 4%, color-mix(in srgb,var(--accent) 10%,transparent), transparent 68%); }
+.nt-shell { width:min(1080px,100%); margin:auto; }
 .nt.compact { padding-top:3vh; gap:14px; } .nt.compact .nt-hero svg { width:44px; height:44px; }
-.nt-hero { text-align:center; } .nt-hero svg { width:76px; height:76px; filter:drop-shadow(0 0 16px color-mix(in srgb,var(--accent-2) 40%,transparent)); }
-.nt-word { font:600 26px var(--font-display); letter-spacing:.5em; padding-left:.5em; margin-top:6px; } .nt-hello { color:var(--text-2); margin-top:4px; }
+.nt-hero { text-align:left; position:relative; padding:22px 0 26px; border-bottom:1px solid var(--line); } .nt-hero svg { width:56px; height:56px; filter:drop-shadow(0 0 16px color-mix(in srgb,var(--accent-2) 40%,transparent)); }
+.nt-kicker { position:absolute; right:0; top:27px; color:var(--text-3); font:600 10px var(--mono); letter-spacing:.12em; } .nt-kicker span { display:inline-block; width:5px; height:5px; margin:0 7px 1px; border-radius:50%; background:var(--ok); box-shadow:0 0 10px var(--ok); }
+.nt-word { font:600 clamp(34px,5vw,58px) var(--font-display); letter-spacing:.18em; padding-left:.18em; margin-top:10px; } .nt-hello { color:var(--text-2); margin-top:8px; }
 .nt-clock { text-align:center; } #nt-time { font:300 var(--fs-2xl) var(--font-display); letter-spacing:.02em; } #nt-date { color:var(--text-2); }
-.nt-search { width:min(640px,92%); height:48px; display:flex; align-items:center; gap:10px; padding:0 6px 0 16px; border-radius:99px; background:color-mix(in srgb,var(--bg-1) 82%,transparent); backdrop-filter:blur(10px); border:1px solid var(--line-2); transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease); }
+.nt-search { width:min(760px,100%); height:56px; display:flex; align-items:center; gap:10px; padding:0 8px 0 18px; margin:34px 0 28px; border-radius:var(--r3); background:color-mix(in srgb,var(--bg-1) 88%,transparent); backdrop-filter:blur(10px); border:1px solid var(--line-2); transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease); }
 .nt-search:focus-within { border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
-.nt-search input { flex:1; height:100%; border:0; outline:0; background:transparent; font-size:var(--fs-lg); } .nt-search .btn { border-radius:99px; height:36px; }
-.nt-sec { width:min(820px,94%); } .nt-sec h2 { font:600 var(--fs-sm) var(--font); text-transform:uppercase; letter-spacing:.1em; color:var(--text-2); margin:0 0 8px 4px; }
+.nt-search input { flex:1; height:100%; border:0; outline:0; background:transparent; font-size:var(--fs-lg); } .nt-search .btn { border-radius:var(--r2); height:40px; padding:0 18px; } .nt-search-hint { color:var(--text-3); font-size:var(--fs-xs); padding:5px 9px; border:1px solid var(--line); border-radius:5px; }
+.nt-sec { width:100%; } .nt-sec h2 { font:600 var(--fs-sm) var(--font); text-transform:uppercase; letter-spacing:.1em; color:var(--text-2); margin:0 0 8px 4px; }
 .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:10px; }
 .tile { display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 8px; border-radius:var(--r3); border:1px solid var(--line); background:color-mix(in srgb,var(--bg-1) 78%,transparent); backdrop-filter:blur(8px); transition:transform var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease),background var(--dur-2) var(--ease); animation:rise var(--dur-3) var(--ease) both; }
 .tile:hover { transform:translateY(-3px); border-color:var(--accent-line,var(--accent)); background:var(--bg-2); }
 .tile .fav { width:36px; height:36px; border-radius:10px; background:var(--bg-3); display:grid; place-items:center; font-weight:700; color:var(--accent-2); font-size:16px; text-transform:uppercase; }
 .tile span.t { font-size:var(--fs-sm); max-width:100%; } @keyframes rise { from { opacity:0; transform:translateY(8px); } }
-.nt-cols { width:min(820px,94%); display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width:760px) { .nt-cols { grid-template-columns:1fr; } }
+.nt-cols { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width:760px) { .nt-cols { grid-template-columns:1fr; } .nt-kicker { position:static; margin-top:12px; } }
 .panel { background:color-mix(in srgb,var(--bg-1) 82%,transparent); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:var(--r3); padding:10px; animation:rise var(--dur-3) var(--ease) both; }
-.quick { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.quick { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-start; margin-top:18px; }
+.nt-foot { display:flex; justify-content:space-between; gap:16px; margin-top:34px; padding-top:14px; border-top:1px solid var(--line); color:var(--text-3); font:10px var(--mono); letter-spacing:.08em; }
+@media (max-width:760px) { .nt-foot { flex-direction:column; } }
 .set { display:grid; grid-template-columns:200px 1fr; gap:24px; max-width:1000px; margin:0 auto; padding:24px; }
 @media (max-width:760px) { .set { grid-template-columns:1fr; } .setnav { display:flex !important; flex-wrap:wrap; position:static !important; } }
 .setnav { position:sticky; top:24px; align-self:start; display:grid; gap:2px; }
@@ -186,6 +190,7 @@ body { display:block; }
     </div></div>
     <button class="icon-btn bm" id="bm-btn" title="Bookmark this page" aria-label="Bookmark this page">__BOOKMARK__</button>
     <button class="icon-btn" id="dl-btn" title="Downloads" aria-label="Downloads">__DOWNLOAD__</button>
+    <button class="icon-btn" id="ext-btn" title="Extensions (Ctrl+Shift+E)" aria-label="Extensions">__LAYERS__</button>
     <button class="icon-btn" id="shield-btn" title="AETHER Shield" aria-label="AETHER Shield">__SHIELD__</button>
     <button class="icon-btn" id="ws-btn" title="Workspaces are not available yet" aria-label="Workspaces (not available yet)" disabled>__LAYERS__</button>
     <span class="tb-sep"></span>
@@ -410,6 +415,8 @@ $('#eng').onclick = () => {
 $('#back-btn').onclick = act('back'); $('#fwd-btn').onclick = act('forward');
 $('#reload-btn').onclick = () => send({ action: activeTab().is_loading ? 'stop' : 'reload' });
 $('#home-btn').onclick = act('navigate', { url: 'aether://newtab' });
+$('#dl-btn').onclick = act('navigate', { url: 'aether://downloads' });
+$('#ext-btn').onclick = act('navigate', { url: 'aether://extensions' });
 $('#bm-btn').onclick = act('toggle_bookmark'); $('#sb-btn').onclick = act('toggle_sidebar');
 $('#brand').onclick = act('navigate', { url: 'aether://newtab' });
 
@@ -498,6 +505,7 @@ function openCommand() {
       { id: 'shield-site', label: 'Shield: turn off for this site', cat: 'Privacy', fn: () => send({ action: 'shield_exception', allow: true }) },
       { id: 'radar-open', label: 'Radar: site information', cat: 'Privacy', fn: () => send({ action: 'open_sidebar', section: 'radar' }) },
       { id: 'veil-open', label: 'VEIL: network activity', cat: 'Privacy', fn: () => send({ action: 'open_sidebar', section: 'veil' }) },
+      { id: 'feature-control', label: 'Open Feature Control Center', cat: 'AETHER', fn: () => send({ action: 'open_feature_control' }) },
       { id: 'pocket-save', label: 'Pocket: save this page', cat: 'Pocket', fn: () => send({ action: 'pocket_save' }) },
       { id: 'pocket-open', label: 'Pocket: open reading list', cat: 'Pocket', fn: () => send({ action: 'open_sidebar', section: 'reading' }) },
       { id: 'generate-open', label: 'Generate: new password', cat: 'Generate', fn: () => send({ action: 'open_sidebar', section: 'generate' }) },
@@ -536,7 +544,7 @@ document.addEventListener('keydown', (e) => {
     'meta+l': () => window.__aetherFocusOmni(), 'meta+d': () => send({ action: 'toggle_bookmark' }), 'meta+shift+p': openCommand, 'meta+b': () => send({ action: 'toggle_sidebar' }),
     'meta+,': () => send({ action: 'navigate', url: 'aether://settings' }), 'meta+r': () => send({ action: 'reload' }),
     'ctrl+t': () => send({ action: 'new_tab' }), 'ctrl+w': () => send({ action: 'close_tab', id: S().active_tab_id }), 'ctrl+shift+t': () => send({ action: 'restore_tab' }),
-    'ctrl+l': () => window.__aetherFocusOmni(), 'ctrl+d': () => send({ action: 'toggle_bookmark' }), 'ctrl+shift+p': openCommand, 'ctrl+b': () => send({ action: 'toggle_sidebar' }),
+    'ctrl+l': () => window.__aetherFocusOmni(), 'ctrl+d': () => send({ action: 'toggle_bookmark' }), 'ctrl+h': () => send({ action: 'navigate', url: 'aether://history' }), 'ctrl+j': () => send({ action: 'navigate', url: 'aether://downloads' }), 'ctrl+shift+e': () => send({ action: 'navigate', url: 'aether://extensions' }), 'ctrl+shift+f': () => send({ action: 'open_feature_control' }), 'ctrl+shift+p': openCommand, 'ctrl+b': () => send({ action: 'toggle_sidebar' }),
     'f11': () => send({ action: 'toggle_fullscreen' }), 'ctrl+,': () => send({ action: 'navigate', url: 'aether://settings' }), 'f5': () => send({ action: 'reload' }), 'ctrl+r': () => send({ action: 'reload' }),
     'alt+arrowleft': () => send({ action: 'back' }), 'alt+arrowright': () => send({ action: 'forward' }), 'meta+=': () => send({ action: 'zoom', mode: 'in' }), 'meta++': () => send({ action: 'zoom', mode: 'in' }),
     'ctrl+=': () => send({ action: 'zoom', mode: 'in' }), 'ctrl++': () => send({ action: 'zoom', mode: 'in' }),

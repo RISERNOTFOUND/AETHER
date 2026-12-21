@@ -67,6 +67,7 @@ pub enum IpcCommand {
     SetSidebarWidth {
         width: u32,
     },
+    ChooseDownloadFolder,
     Overlay {
         open: bool,
     },
@@ -141,6 +142,8 @@ pub enum IpcCommand {
     ResetSettings,
     EnterMax,
     ExitMax,
+    RefreshNetworkLease,
+    OpenFeatureControl,
     UnlockVault {
         master_password: String,
     },

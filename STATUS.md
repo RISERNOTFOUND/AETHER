@@ -4,6 +4,11 @@ This page summarizes the current state of the AETHER browser project for users, 
 
 ## Available functionality
 
+### 0.20.0-prealpha.0 release scope
+
+- New Tab feature controls, direct History/Downloads pages, Feature Control window, download-folder chooser, session restore, automatic tab hibernation, scoped AETHER MAX cleanup, and VEIL refresh stability are implemented in this pre-alpha branch.
+- macOS uses the Wry/WKWebView path and the platform data directory documented in [BUILDING.md](BUILDING.md). Windows-only items are listed below instead of being presented as cross-platform guarantees.
+
 - Rust/Tao/Wry desktop browser shell.
 - Multi-tab browsing with independent WebViews.
 - Back, forward, reload, stop, home, URL validation, and HTTPS-first navigation.
@@ -19,7 +24,8 @@ This page summarizes the current state of the AETHER browser project for users, 
 
 - Tab groups, multiple browser windows, and complete session restoration.
 - Custom search-engine management and provider-specific suggestions.
-- Download progress, pause/resume, custom locations, hashing, and Windows Defender integration.
+- Download progress, pause/resume, hashing, and Windows Defender integration.
+- Native extension runtime and Chrome Web Store installation compatibility.
 - Profile switching and isolated WebView2 environments.
 - Vault persistence, credential management UI, and consent-based autofill.
 - Broader cookie, storage, DoH, and WebRTC privacy controls.
@@ -29,7 +35,8 @@ This page summarizes the current state of the AETHER browser project for users, 
 
 ## Platform-dependent functionality
 
-- AETHER MAX requires separate temporary WebView2 environments and cleanup verification.
+- AETHER MAX uses a separate process/profile in the pre-alpha build; deeper temporary WebView2 isolation and cleanup verification remain in development.
+- Native extension installation is Windows/WebView2-dependent and is not enabled in this release.
 - Virtual Camera requires Windows virtual-camera media-device registration and WebView2 integration.
 - Certificate details, deep resource interception, download scanning, and some permission controls depend on APIs exposed by the Windows/WebView2 integration.
 

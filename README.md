@@ -1,4 +1,4 @@
-# PROJECT AETHER
+# PROJECT AETHER — v0.20.0-prealpha.0
 
 A privacy-first, power-efficient, open-source desktop browser prototype built in Rust.
 

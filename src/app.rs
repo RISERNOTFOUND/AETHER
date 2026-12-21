@@ -119,6 +119,30 @@ struct App {
 }
 
 impl App {
+    fn finish_max_cleanup(&mut self) -> bool {
+        let private_ids: Vec<String> = self.core.borrow().tabs.tabs.iter().filter(|t| t.is_private).map(|t| t.id.clone()).collect();
+        for id in private_ids { self.views.remove(&id); self.zoom.remove(&id); self.core.borrow_mut().tabs.close_tab(&id); }
+        let _ = self.core.borrow().storage.clear_max_history();
+        self.core.borrow_mut().exit_max();
+        #[cfg(windows)]
+        { return std::process::Command::new("ipconfig").arg("/flushdns").status().map(|s| s.success()).unwrap_or(false); }
+        #[cfg(not(windows))]
+        { false }
+    }
+    fn hibernate_inactive_tabs(&mut self) {
+        if !self.core.borrow().pref_bool("ui.hibernate_inactive") { return; }
+        let active = self.active_tab_id();
+        let now = chrono::Utc::now().timestamp();
+        let ids: Vec<String> = { let c = self.core.borrow(); c.tabs.tabs.iter().filter(|t| Some(&t.id) != active.as_ref() && !t.pinned && !t.is_private && !t.is_suspended && !t.url.starts_with("aether://") && now.saturating_sub(t.last_active_unix) >= 300).map(|t| t.id.clone()).collect() };
+        for id in ids { if self.core.borrow_mut().tabs.hibernate(&id) { self.views.remove(&id); self.zoom.remove(&id); } }
+        if self.core.borrow().tabs.tabs.iter().any(|t| t.is_suspended) { self.layout(); }
+    }
+    fn save_session_snapshot(&self) {
+        let c = self.core.borrow();
+        if !c.pref_bool("ui.restore_session") { return; }
+        let urls: Vec<&str> = c.tabs.tabs.iter().filter(|t| !t.is_private && !t.url.starts_with("aether://")).map(|t| t.url.as_str()).take(32).collect();
+        if let Ok(raw) = serde_json::to_string(&urls) { let _ = c.storage.set_setting("session.tabs", &raw); }
+    }
     // ---------------------------------------------------------------- layout
     fn window_size(&self) -> LogicalSize<f64> {
         self.window
@@ -929,6 +953,15 @@ impl App {
                 }
                 return; // live drag: persisted by a final `set_pref ui.sidebar_width`
             }
+            IpcCommand::ChooseDownloadFolder => {
+                let mut dialog = rfd::FileDialog::new().set_title("Choose AETHER download folder");
+                if let Some(current) = self.core.borrow().pref("ui.download_dir").filter(|p| !p.is_empty()) {
+                    dialog = dialog.set_directory(current);
+                }
+                if let Some(path) = dialog.pick_folder() {
+                    self.report(self.core.borrow_mut().set_pref("ui.download_dir", &path.to_string_lossy()));
+                }
+            }
             IpcCommand::Overlay { open } => {
                 self.set_overlay(open);
                 return;
@@ -1095,17 +1128,41 @@ impl App {
                 }
             }
             IpcCommand::EnterMax => {
-                self.core.borrow_mut().enter_max();
-                self.notify(
-                    "ok",
-                    "AETHER MAX started. This session is ephemeral and is not anonymity.",
-                );
-                self.sync_tabs();
+                match std::env::current_exe() {
+                    Ok(exe) => {
+                        let max_dir = paths::data_dir().join("MAX");
+                        let _ = std::fs::create_dir_all(&max_dir);
+                        match std::process::Command::new(exe).env("AETHER_MAX_WINDOW", "1").env("AETHER_DATA_DIR", &max_dir).spawn() {
+                            Ok(_) => self.notify("ok", "AETHER MAX opened in a separate desktop window."),
+                            Err(_) => self.notify("error", "Could not open the AETHER MAX window."),
+                        }
+                    }
+                    Err(_) => self.notify("error", "Could not locate the AETHER executable."),
+                }
             }
             IpcCommand::ExitMax => {
-                self.core.borrow_mut().exit_max();
-                self.notify("info", "AETHER MAX ended. External network and DNS records are outside AETHER's control.");
+                let dns_ok = self.finish_max_cleanup();
+                self.notify("info", if dns_ok { "AETHER MAX ended. Private tabs closed and DNS cache flushed." } else { "AETHER MAX ended. Private tabs closed, but DNS flush failed." });
                 self.sync_tabs();
+            }
+            IpcCommand::RefreshNetworkLease => {
+                #[cfg(windows)]
+                {
+                    let release = std::process::Command::new("ipconfig").arg("/release").output();
+                    let renew = std::process::Command::new("ipconfig").arg("/renew").output();
+                    match (release, renew) {
+                        (Ok(a), Ok(b)) if a.status.success() && b.status.success() => self.notify("ok", "Network lease refreshed: IP released and renewed."),
+                        (Ok(a), Ok(b)) => self.notify("error", &format!("Network refresh failed (release {}, renew {}).", a.status, b.status)),
+                        _ => self.notify("error", "Could not run ipconfig. Check Windows permissions."),
+                    }
+                }
+                #[cfg(not(windows))]
+                self.notify("error", "Network lease refresh is only available on Windows.");
+            }
+            IpcCommand::OpenFeatureControl => {
+                if let Ok(exe) = std::env::current_exe() {
+                    if std::process::Command::new(exe).env("AETHER_CONTROL_WINDOW", "1").current_dir(std::env::current_dir().unwrap_or_default()).spawn().is_err() { self.notify("error", "Could not open Feature Control Center."); }
+                }
             }
             IpcCommand::UnlockVault { master_password } => {
                 let r = self.core.borrow_mut().unlock_vault(&master_password);
@@ -1197,9 +1254,7 @@ impl App {
                     let same_as_last = c.storage.last_history_url().ok().flatten().as_deref()
                         == Some(url.as_str());
                     if is_web && !same_as_last {
-                        if !c.max_active {
-                            let _ = c.storage.add_history(&title, &url);
-                        }
+                        let _ = c.storage.add_history_scoped(&title, &url, c.max_active);
                         full = true;
                     }
                 }
@@ -1342,6 +1397,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let core = Rc::new(RefCell::new(BrowserCore::new(
         db_path.to_str().ok_or("data path is not valid UTF-8")?,
     )?));
+    let max_window = std::env::var_os("AETHER_MAX_WINDOW").is_some();
+    if max_window { core.borrow_mut().enter_max(); }
+    if std::env::var_os("AETHER_CONTROL_WINDOW").is_some() {
+        let active_id = { core.borrow().tabs.active_tab_id.clone() };
+        if let Some(id) = active_id {
+            if let Some(tab) = core.borrow_mut().tabs.get_mut(&id) { tab.url = "aether://settings".into(); tab.title = "Feature Control Center".into(); }
+        }
+    }
     step("Database opened, settings loaded", &mut startup);
     core.borrow_mut().privacy.load_bundled_lists();
     step("Filter lists loaded", &mut startup);
@@ -1356,7 +1419,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let icon = Icon::from_rgba(icon::app_icon_rgba(64), 64, 64).ok();
     let window = WindowBuilder::new()
-        .with_title("AETHER")
+        .with_title(if max_window { "AETHER MAX" } else if std::env::var_os("AETHER_CONTROL_WINDOW").is_some() { "AETHER Feature Control" } else { "AETHER" })
         .with_decorations(false)
         .with_window_icon(icon)
         .with_background_color(OBSIDIAN)
@@ -1422,7 +1485,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // `run_return` (instead of `run`) hands control back after the loop exits, so the App is
     // dropped normally: content WebViews, sidebar, chrome, then the window.
     let code = event_loop.run_return(move |event, _, control_flow| {
-        *control_flow = ControlFlow::Wait;
+        *control_flow = ControlFlow::WaitUntil(std::time::Instant::now() + std::time::Duration::from_secs(10));
         match event {
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
@@ -1448,9 +1511,30 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             _ => {}
         }
         if app.exit {
+            app.save_session_snapshot();
             *control_flow = ControlFlow::Exit;
+        } else {
+            app.hibernate_inactive_tabs();
         }
     });
     tracing::info!("Event loop exited with code {code}; shutdown complete");
+    if max_window {
+        let ask = rfd::MessageDialog::new()
+            .set_title("AETHER MAX — refresh network lease?")
+            .set_description("Run ipconfig /release and ipconfig /renew? Your connection may briefly drop and every app will be affected.")
+            .set_buttons(rfd::MessageButtons::YesNo)
+            .show();
+        if ask == rfd::MessageDialogResult::Yes {
+            let _ = std::process::Command::new("ipconfig").arg("/release").status();
+            let _ = std::process::Command::new("ipconfig").arg("/renew").status();
+        }
+        if data_dir.file_name().and_then(|n| n.to_str()) == Some("MAX") {
+            if let Err(e) = std::fs::remove_dir_all(&data_dir) {
+                tracing::warn!("Could not delete AETHER MAX data directory {}: {e}", data_dir.display());
+            } else {
+                tracing::info!("Deleted AETHER MAX data directory {}", data_dir.display());
+            }
+        }
+    }
     Ok(())
 }

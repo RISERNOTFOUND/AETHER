@@ -20,6 +20,17 @@ use wry::{PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder};
 const PAGE_SCRIPT: &str = r#"
 (() => {
   if (window.top !== window) return;
+  if (%FINGERPRINT_MODE%) {
+    try {
+      Object.defineProperties(navigator, {
+        language: { get: () => 'en-US' }, languages: { get: () => ['en-US', 'en'] },
+        platform: { get: () => 'Win32' }, hardwareConcurrency: { get: () => 8 },
+        deviceMemory: { get: () => 8 }, maxTouchPoints: { get: () => 0 }
+      });
+      Object.defineProperty(screen, 'colorDepth', { get: () => 24 });
+      Object.defineProperty(screen, 'pixelDepth', { get: () => 24 });
+    } catch (_) {}
+  }
   let last = '';
   const icon = () => {
     try {
@@ -34,8 +45,8 @@ const PAGE_SCRIPT: &str = r#"
       const m = {
         t: 'meta',
         favicon: icon(),
-        b: nav ? !!nav.canGoBack : history.length > 1,
-        f: nav ? !!nav.canGoForward : false
+        b: nav && typeof nav.canGoBack === 'boolean' ? nav.canGoBack : history.length > 1,
+        f: nav && typeof nav.canGoForward === 'boolean' ? nav.canGoForward : false
       };
       const s = JSON.stringify(m);
       if (s === last) return;
@@ -62,9 +73,9 @@ const PAGE_SCRIPT: &str = r#"
 })();
 "#;
 
-fn page_script() -> String {
+fn page_script(fingerprint_mode: bool) -> String {
     let keys = serde_json::to_string(FORWARDED_KEYS).unwrap_or_else(|_| "[]".into());
-    PAGE_SCRIPT.replace("%KEYS%", &keys)
+    PAGE_SCRIPT.replace("%KEYS%", &keys).replace("%FINGERPRINT_MODE%", if fingerprint_mode { "true" } else { "false" })
 }
 
 #[derive(Default)]
@@ -162,13 +173,14 @@ pub fn build_content_view(deps: ViewDeps<'_>, spec: ViewSpec<'_>) -> wry::Result
 
     let dl_proxy = proxy.clone();
     let dl_done_proxy = proxy.clone();
+    let dl_core = Rc::clone(core);
 
     let webview = WebViewBuilder::with_web_context(context)
         .with_url(spec.url)
         .with_bounds(spec.bounds)
         .with_visible(spec.visible)
         .with_incognito(private)
-        .with_initialization_script_for_main_only(&page_script(), true)
+        .with_initialization_script_for_main_only(&page_script(core.borrow().pref_bool("ui.fingerprint_mode")), true)
         .with_navigation_handler(navigation)
         .with_on_page_load_handler(move |event, url| match event {
             PageLoadEvent::Started => load_send(PageEvent::LoadStarted(url)),
@@ -196,6 +208,13 @@ pub fn build_content_view(deps: ViewDeps<'_>, spec: ViewSpec<'_>) -> wry::Result
             }
         })
         .with_download_started_handler(move |url, path| {
+            if let Some(dir) = dl_core.borrow().pref("ui.download_dir").filter(|p| !p.is_empty()) {
+                let folder = std::path::Path::new(dir);
+                if folder.is_dir() {
+                    let name = crate::downloads::file_name(path);
+                    *path = folder.join(name);
+                }
+            }
             *path = crate::downloads::unique_path(path);
             let _ = dl_proxy.send_event(UserEvent::Download(DownloadEvent::Started {
                 url,

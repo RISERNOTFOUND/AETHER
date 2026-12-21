@@ -32,7 +32,11 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("ui.nt_recent", "true"),
     ("ui.nt_bookmarks", "true"),
     ("ui.nt_privacy_stats", "false"),
+    ("ui.fingerprint_mode", "false"),
     ("ui.nt_downloads", "false"),
+    ("ui.download_dir", ""),
+    ("ui.restore_session", "false"),
+    ("ui.hibernate_inactive", "false"),
     ("ui.nt_layout", "centered"),
     ("ui.wallpaper", "aurora"),
     ("ui.notes", ""),
@@ -71,7 +75,7 @@ pub fn validate(key: &str, value: &str) -> Result<(), String> {
         "ui.sidebar_section" => one_of(SIDEBAR_SECTIONS),
         "ui.sidebar_open" | "ui.startup_anim" | "ui.search_suggest" | "ui.nt_clock"
         | "ui.nt_shortcuts" | "ui.nt_recent" | "ui.nt_bookmarks"
-        | "ui.nt_privacy_stats" | "ui.nt_downloads" => {
+        | "ui.nt_privacy_stats" | "ui.nt_downloads" | "ui.fingerprint_mode" | "ui.restore_session" | "ui.hibernate_inactive" => {
             if is_bool(value) { Ok(()) } else { Err(format!("{key} must be true or false")) }
         }
         "ui.sidebar_width" => match value.parse::<u32>() {
@@ -92,6 +96,9 @@ pub fn validate(key: &str, value: &str) -> Result<(), String> {
                 return Err("Wallpaper image is too large (limit about 1.5 MB)".into());
             }
             Ok(())
+        }
+        "ui.download_dir" => {
+            if value.len() <= 1024 && !value.contains('\0') { Ok(()) } else { Err("Invalid download folder".into()) }
         }
         "ui.notes" => {
             if value.len() <= MAX_NOTES_BYTES { Ok(()) } else { Err("Notes are limited to 20 000 bytes".into()) }
